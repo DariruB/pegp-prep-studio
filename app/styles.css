@@ -677,3 +677,30 @@ details.source-details summary { cursor: pointer; font-weight: 600; }
 .leaflet-tooltip.geo-unit-label-tip { padding: 1px 4px; border: 1px solid rgba(21,49,61,.15); border-radius: 6px; background: rgba(255,253,248,.9); color: var(--ink); box-shadow: 0 1px 3px rgba(21,49,61,.1); white-space: nowrap; pointer-events: none; }
 .leaflet-tooltip.geo-unit-label-tip::before { display: none; }
 .geo-unit-label { display: block; padding-left: 3px; border-left: 2px solid; font-family: var(--sans); font-size: 8px; font-weight: 750; line-height: 1.22; letter-spacing: 0; text-align: left; }
+
+/* ---------- Map worksheet: dots + written answers ---------- */
+.geo-ws-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; padding-top: 13px; border-top: 1px dashed var(--line); }
+.geo-ws-prompt { max-height: 186px; margin-top: 10px; padding: 10px 11px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #f8f3e7; color: var(--ink-2); font-size: 12px; line-height: 1.5; white-space: pre-line; }
+.geo-ws-intro { margin-top: 10px; line-height: 1.45; }
+.geo-ws-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.geo-ws-row { padding: 8px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.geo-ws-row.placed { border-color: #c8ded4; background: #f5fbf8; }
+.geo-ws-rowhead { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.geo-ws-num { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+.geo-ws-dotstatus { color: var(--muted); font-size: 10px; font-weight: 650; }
+.geo-ws-remove { margin-left: auto; padding: 0 3px; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+.geo-ws-remove:hover { color: var(--danger); }
+.geo-ws-input { width: 100%; padding: 7px 9px; border: 1px solid var(--line-2); border-radius: 9px; background: #fffdf8; color: var(--ink); font-size: 12.5px; }
+.geo-ws-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.geo-ws-feedback { margin-top: 6px; padding: 6px 8px; border-radius: 9px; font-size: 11px; line-height: 1.4; }
+.geo-ws-feedback.ok { background: var(--success-soft); color: #1d5a3e; }
+.geo-ws-feedback.bad { background: var(--danger-soft); color: #82352f; }
+.geo-ws-result { margin-top: 11px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: #f8f3e7; }
+.geo-ws-result.done { border-color: #c7ddce; background: var(--success-soft); }
+.geo-ws-score { font-family: var(--serif); font-size: 27px; font-weight: 700; line-height: 1.15; color: var(--ink); }
+.geo-ws-score span { font-family: var(--sans); font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.geo-ws-answerkey { margin-top: 7px; font-size: 11px; line-height: 1.45; color: var(--ink-2); }
+.geo-ws-stale { margin-top: 6px; color: #8a6a2d; font-size: 10.5px; }
+.geo-ws-pin-wrap { width: 28px; height: 28px; border: 0; background: transparent; }
+.geo-ws-pin { display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--gold); color: #fff; box-shadow: 0 2px 6px rgba(21,49,61,.35); font-size: 12px; font-weight: 800; line-height: 1; cursor: grab; }
+.geo-ws-pin:active { cursor: grabbing; }

@@ -401,6 +401,7 @@ function renderPracticePage() {
       <article class="card q-card ${m.cls}">
         ${questionMeta(q)}
         ${body}
+        ${typeof geoWorksheetButtonForQuestion === 'function' ? geoWorksheetButtonForQuestion(q) : ''}
         ${sourceDetails(q)}
       </article>
     </div>`;

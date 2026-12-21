@@ -25,6 +25,10 @@ const ACTIONS = {
   'map-toggle-regions': () => mapToggleRegions(),
   'map-toggle-units': () => mapToggleUnits(),
   'map-reset': () => mapResetView(),
+  'map-worksheet-open': (el) => geoWorksheetOpen(parseInt(el.dataset.task, 10)),
+  'map-ws-check': () => mapWorksheetCheck(),
+  'map-ws-clear': () => mapWorksheetClear(),
+  'map-ws-remove': (el) => mapWorksheetRemove(parseInt(el.dataset.i, 10)),
   'map-quiz-next': () => mapQuizNext(),
   'map-quiz-reveal': () => mapQuizReveal(),
   'map-quiz-restart': () => mapQuizRestart(),
@@ -81,7 +85,16 @@ view.addEventListener('click', async (e) => {
 let speakingDraftSaveTimer = null;
 view.addEventListener('input', (e) => {
   const id = e.target && e.target.id;
-  if (id === 'essayInput') {
+  const wsIdx = e.target && e.target.getAttribute ? e.target.getAttribute('data-geo-ws-i') : null;
+  if (wsIdx !== null && wsIdx !== undefined && mapState.worksheet) {
+    const i = parseInt(wsIdx, 10);
+    mapState.worksheet.names[i] = e.target.value;
+    if (mapState.worksheet.checked || mapState.worksheet.result) {
+      mapState.worksheet.stale = true;
+      const stale = document.getElementById('geoWsStale');
+      if (stale) stale.hidden = false;
+    }
+  } else if (id === 'essayInput') {
     const val = e.target.value;
     const wc = wordCount(val);
     const wcEl = document.getElementById('essayWordCount');

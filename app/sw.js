@@ -1,5 +1,5 @@
 /* Π.Ε.Γ.Π. Prep Studio service worker — app shell + data offline cache */
-const CACHE = 'pegp-studio-v10-2026-11-en-map';
+const CACHE = 'pegp-studio-v11-2026-11-en-map';
 const ASSETS = [
   './', 'index.html', 'styles.css',
   'app.js', 'app-session.js', 'app-language.js', 'app-map.js', 'app-boot.js',

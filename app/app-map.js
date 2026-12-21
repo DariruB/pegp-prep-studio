@@ -27,7 +27,7 @@ let GEO_REGIONS = [];
 let GEO_UNIT_INFO = [];
 let geoMapInstance = null;
 let geoMarkerById = {};
-const mapState = { mode: 'explore', layers: null, labels: false, selected: null, view: null, quiz: null, quizFilter: 'all', regions: true, units: false };
+const mapState = { mode: 'explore', layers: null, labels: false, selected: null, view: null, quiz: null, quizFilter: 'all', regions: true, units: false, worksheet: null, worksheetTask: null, wsView: null };
 
 function ensureMapState() {
   if (!mapState.layers) mapState.layers = GEO_GROUP_ORDER.slice();
@@ -98,7 +98,22 @@ function mapModeSet(mode) {
   ensureMapState();
   mapState.mode = mode;
   if (mode === 'quiz' && !mapState.quiz) mapState.quiz = createGeoQuiz(mapState.quizFilter);
+  if (mode === 'worksheet' && !mapState.worksheet) {
+    const n = geoTask(mapState.worksheetTask) ? mapState.worksheetTask : 63;
+    mapState.worksheet = createGeoWorksheet(n);
+    mapState.worksheetTask = n;
+    mapState.wsView = null;
+  }
   renderAll({ keepScroll: true });
+}
+function geoWorksheetOpen(n) {
+  const task = geoTask(n);
+  if (!task) return;
+  mapState.mode = 'worksheet';
+  mapState.worksheet = createGeoWorksheet(task.n);
+  mapState.worksheetTask = task.n;
+  mapState.wsView = null;
+  go('#/map');
 }
 function mapToggleLayer(group) {
   ensureMapState();
@@ -128,6 +143,7 @@ function mapToggleUnits() {
 }
 function mapResetView() {
   mapState.view = null;
+  mapState.wsView = null;
   renderAll({ keepScroll: true });
 }
 
@@ -225,6 +241,273 @@ function geoSetQuizFilter(value) {
   renderAll({ keepScroll: true });
 }
 
+/* ---------- Map worksheet: place dots, write names, check answers ---------- */
+const GEO_EXTRA_ALIASES = {
+  ionia: ['Ιόνια Νησιά', 'Ionian Islands', 'Heptanese'],
+  mytilini: ['Λέσβος', 'Lesbos', 'Lesvos', 'Mytilini'],
+  santorini: ['Θήρα', 'Thira', 'Thera'],
+  dodecanese: ['Δωδεκάνησα', 'Dodecanese']
+};
+const GEO_REGION_ENTITY_PREFIX = {
+  peloponnese: '10', ionia: '06', 'north-aegean': '11', 'west-macedonia': '03',
+  epirus: '04', attica: '09', 'central-macedonia': '02', thessaly: '05', 'west-greece': '07'
+};
+const GEO_SPECIAL_UNITS = {
+  dodecanese: ['1211', '1206', '1203', '1204'], // Rhodes, Kos, Kalymnos, Karpathos
+  thrace: ['0102', '0106', '0105']               // Evros, Rodopi, Xanthi
+};
+const GEO_ENTITY_UNIT = { argolida: '1001', lakonia: '1004', aitoloakarnania: '0701', arta: '0401' };
+const geoAliasCache = {};
+
+function geoNormName(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\./g, '').replace(/ς/g, 'σ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+}
+function geoCleanInput(s) {
+  let n = geoNormName(s);
+  n = n.replace(/^(?:(?:η|ο|το|οι|τα|τους|τις)\s+)?(?:περιφερειακη ενοτητα|περιφερειακη ενοτητας|περιφερεια|regional unit|region|πε)\s+/, '');
+  return n;
+}
+function geoAliases(ent) {
+  if (geoAliasCache[ent.id]) return geoAliasCache[ent.id];
+  const raw = [ent.el, ent.en, ent.altEl || '', ...(GEO_EXTRA_ALIASES[ent.id] || [])];
+  const pref = GEO_REGION_ENTITY_PREFIX[ent.id];
+  if (pref) { const reg = geoRegionByPrefix(pref); if (reg) raw.push(reg.el, reg.en); }
+  const arr = [];
+  for (const s of raw) {
+    for (const v of [s, ...String(s).split(/[()/,]+/)]) {
+      const n = geoNormName(v);
+      if (n && !arr.includes(n)) arr.push(n);
+    }
+  }
+  geoAliasCache[ent.id] = arr;
+  return arr;
+}
+function geoLev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return d[a.length][b.length];
+}
+function geoNameMatches(input, ent) {
+  const n = geoCleanInput(input);
+  if (!n) return false;
+  const aliases = geoAliases(ent);
+  for (const a of aliases) {
+    if (n === a) return true;
+    const len = Math.max(n.length, a.length);
+    const allowed = len >= 11 ? 2 : len >= 5 ? 1 : 0;
+    if (allowed && geoLev(n, a) <= allowed) return true;
+  }
+  if (n.includes(' ')) {
+    const sorted = n.split(' ').sort().join(' ');
+    for (const a of aliases) if (a.includes(' ') && a.split(' ').sort().join(' ') === sorted) return true;
+  }
+  return false;
+}
+function geoDistanceKm(lat1, lng1, lat2, lng2) {
+  const rad = x => x * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function geoPointInRing(lat, lng, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function geoPointInPolygon(lat, lng, rings) {
+  if (!geoPointInRing(lat, lng, rings[0])) return false;
+  for (let i = 1; i < rings.length; i++) if (geoPointInRing(lat, lng, rings[i])) return false;
+  return true;
+}
+function geoPointInGeometry(lat, lng, g) {
+  if (!g) return false;
+  if (g.type === 'Polygon') return geoPointInPolygon(lat, lng, g.coordinates);
+  if (g.type === 'MultiPolygon') return g.coordinates.some(rings => geoPointInPolygon(lat, lng, rings));
+  return false;
+}
+function geoUnitAtPoint(lat, lng) {
+  if (!GEO_UNITS) return null;
+  for (const f of GEO_UNITS.features) if (geoPointInGeometry(lat, lng, f.geometry)) return String(f.properties.id);
+  return null;
+}
+function geoWorksheetRadius(ent) {
+  const g = ent.groups || [];
+  if (g.includes('city-island')) return 40;
+  if (g.includes('city')) return 18;
+  if (g.includes('island')) return 30;
+  if (g.includes('river')) return 70;
+  if (g.includes('lagoon')) return 18;
+  if (g.includes('lake')) return 22;
+  if (g.includes('volcano')) return 25;
+  if (g.includes('waterfall')) return 30;
+  if (g.includes('marble')) return 32;
+  if (g.includes('bridge')) return 8;
+  if (g.includes('spa')) return 15;
+  if (g.includes('port')) return 15;
+  if (g.includes('citrus')) return 25;
+  if (g.includes('region')) return 30;
+  return 20;
+}
+function geoLocationOk(taskN, ent, lat, lng) {
+  // Π.Ε. answers (Q68): anywhere inside that regional unit is accepted.
+  if (taskN === 68 && GEO_ENTITY_UNIT[ent.id]) return geoUnitAtPoint(lat, lng) === GEO_ENTITY_UNIT[ent.id];
+  // Regions / geographic departments (Q61–63): test polygon membership, with a small centre fallback.
+  const pref = GEO_REGION_ENTITY_PREFIX[ent.id];
+  if ((taskN === 61 || taskN === 62 || taskN === 63) && pref) {
+    const uid = geoUnitAtPoint(lat, lng);
+    return (!!uid && uid.slice(0, 2) === pref) || geoDistanceKm(lat, lng, ent.lat, ent.lng) <= 20;
+  }
+  const units = (taskN === 61 || taskN === 62 || taskN === 63) ? GEO_SPECIAL_UNITS[ent.id] : null;
+  if (units) {
+    const uid = geoUnitAtPoint(lat, lng);
+    return (!!uid && units.includes(uid)) || geoDistanceKm(lat, lng, ent.lat, ent.lng) <= 25;
+  }
+  return geoDistanceKm(lat, lng, ent.lat, ent.lng) <= geoWorksheetRadius(ent);
+}
+function geoPermutations(arr, n) {
+  const out = [], used = new Array(arr.length).fill(false), cur = [];
+  const rec = () => {
+    if (cur.length === n) { out.push(cur.slice()); return; }
+    for (let i = 0; i < arr.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; cur.push(arr[i]); rec(); cur.pop(); used[i] = false;
+    }
+  };
+  rec();
+  return out;
+}
+function createGeoWorksheet(n) {
+  const task = geoTask(n);
+  if (!task) return null;
+  const required = task.required || task.entityIds.length;
+  return { task: task.n, required, slots: Array(required).fill(null), names: Array(required).fill(''), checked: false, result: null, stale: false };
+}
+function geoWorksheetEvaluate(ws, task) {
+  const targets = task.entityIds.map(geoEntity).filter(Boolean);
+  const n = ws.slots.length;
+  let best = null;
+  for (const perm of geoPermutations(targets, n)) {
+    let score = 0;
+    const details = [];
+    for (let i = 0; i < n; i++) {
+      const dot = ws.slots[i];
+      const name = (ws.names[i] || '').trim();
+      const nameOk = !!name && geoNameMatches(name, perm[i]);
+      const locOk = !!dot && geoLocationOk(task.n, perm[i], dot.lat, dot.lng);
+      score += (nameOk && locOk ? 1000 : 0) + (locOk ? 10 : 0) + (nameOk ? 1 : 0);
+      details.push({ nameOk, locOk, targetId: perm[i].id });
+    }
+    if (!best || score > best.score) best = { score, details };
+  }
+  if (!best) best = { score: 0, details: ws.slots.map(() => ({ nameOk: false, locOk: false, targetId: null })) };
+  let correct = 0;
+  for (const d of best.details) if (d.nameOk && d.locOk) correct++;
+  return { correct, total: n, slots: best.details };
+}
+function geoWorksheetSlotFeedback(ws, res, i) {
+  const s = res.slots[i] || {};
+  const target = s.targetId ? geoEntity(s.targetId) : null;
+  const dot = ws.slots[i];
+  const name = (ws.names[i] || '').trim();
+  if (!dot && !name) return { ok: false, html: 'No answer yet — place a dot and write its name.' };
+  if (!dot) return { ok: false, html: s.nameOk ? 'The name is correct, but no dot was placed for it.' : 'No dot placed for this answer.' };
+  if (!name) return { ok: false, html: 'Dot placed — now write its name.' };
+  if (!target) return { ok: false, html: 'Not correct yet.' };
+  if (s.nameOk && s.locOk) return { ok: true, html: `✓ Correct — <strong>${esc(target.el)}</strong>.` };
+  if (s.nameOk) return { ok: false, html: `The name is correct (<strong>${esc(target.el)}</strong>), but the dot is too far away. Drag it closer.` };
+  if (s.locOk) return { ok: false, html: `The dot is in the right area for <strong>${esc(target.el)}</strong>, but the name is wrong.` };
+  return { ok: false, html: 'Not correct yet. Check the name and position, then try again.' };
+}
+function geoWorksheetAddPoint(lat, lng) {
+  const ws = mapState.worksheet;
+  if (!ws || mapState.mode !== 'worksheet') return;
+  const i = ws.slots.findIndex(x => !x);
+  if (i < 0) { toast(`All ${ws.slots.length} dots are already on the map. Drag one to move it, or remove one first.`); return; }
+  ws.slots[i] = { lat: Math.round(lat * 100000) / 100000, lng: Math.round(lng * 100000) / 100000 };
+  ws.checked = false; ws.result = null; ws.stale = false;
+  renderAll({ keepScroll: true });
+}
+function mapWorksheetRemove(i) {
+  const ws = mapState.worksheet;
+  if (!ws || !ws.slots[i]) return;
+  ws.slots[i] = null; ws.checked = false; ws.result = null; ws.stale = false;
+  renderAll({ keepScroll: true });
+}
+function mapWorksheetClear() {
+  const ws = mapState.worksheet;
+  if (!ws) return;
+  ws.slots = Array(ws.required).fill(null);
+  ws.names = Array(ws.required).fill('');
+  ws.checked = false; ws.result = null; ws.stale = false;
+  renderAll({ keepScroll: true });
+}
+function mapWorksheetCheck() {
+  const ws = mapState.worksheet;
+  const task = ws && geoTask(ws.task);
+  if (!ws || !task) return;
+  if (ws.slots.every(x => !x) && ws.names.every(x => !String(x || '').trim())) { toast('Place a dot on the map and write its name first.'); return; }
+  ws.result = geoWorksheetEvaluate(ws, task);
+  ws.checked = true; ws.stale = false;
+  renderAll({ keepScroll: true });
+}
+function geoSetWorksheetTask(value) {
+  const n = Number(value);
+  if (!geoTask(n)) return;
+  mapState.worksheet = createGeoWorksheet(n);
+  mapState.worksheetTask = n;
+  mapState.wsView = null;
+  mapState.mode = 'worksheet';
+  renderAll({ keepScroll: true });
+}
+function geoWorksheetSideHtml() {
+  const ws = mapState.worksheet;
+  if (!ws) return '<p class="small muted">Choose a map task to start.</p>';
+  const task = geoTask(ws.task);
+  const q = THEORY_BY_ID['geo-' + task.n];
+  const req = ws.slots.length;
+  const en = (translationOn() && TRANSLATIONS.theory && q && TRANSLATIONS.theory[q.id]) ? TRANSLATIONS.theory[q.id].text : '';
+  const options = GEO_MAP.tasks.map(t => `<option value="${t.n}"${t.n === task.n ? ' selected' : ''}>Q${t.n} · ${esc(t.en)} (${t.required || t.entityIds.length})</option>`).join('');
+  const rows = ws.slots.map((dot, i) => {
+    const res = ws.result && ws.result.slots ? ws.result.slots[i] : null;
+    const fb = res ? geoWorksheetSlotFeedback(ws, ws.result, i) : null;
+    return `<div class="geo-ws-row${dot ? ' placed' : ''}${res ? ' checked' : ''}">
+      <div class="geo-ws-rowhead"><span class="geo-ws-num">${i + 1}</span><span class="geo-ws-dotstatus">${dot ? '● dot placed' : '○ no dot yet'}</span>${dot ? `<button class="geo-ws-remove" data-action="map-ws-remove" data-i="${i}" title="Remove dot ${i + 1}">×</button>` : ''}</div>
+      <input class="geo-ws-input" id="geoWsName${i}" data-geo-ws-i="${i}" value="${esc(ws.names[i] || '')}" placeholder="Write the name for dot ${i + 1}…" aria-label="Name for dot ${i + 1}" autocomplete="off" spellcheck="false">
+      ${fb ? `<div class="geo-ws-feedback ${fb.ok ? 'ok' : 'bad'}">${fb.html}</div>` : ''}
+    </div>`;
+  }).join('');
+  let resultBlock = '';
+  if (ws.checked && ws.result) {
+    const accepted = task.entityIds.map(id => geoEntity(id)?.el).filter(Boolean);
+    const perfect = ws.result.correct === ws.result.total;
+    resultBlock = `<div class="geo-ws-result${perfect ? ' done' : ''}"><div class="geo-ws-score">${ws.result.correct} / ${ws.result.total} <span>correct</span></div><div class="small muted">${perfect ? 'All required places correct — well done!' : 'A correct answer needs both the right name and a dot in the right area.'}</div><div class="geo-ws-answerkey"><strong>Official answer:</strong> ${task.acceptAny ? `Any ${task.required} of: ` : ''}${esc(accepted.join(' · '))}</div></div>`;
+  }
+  return `<div class="eyebrow">Map worksheet</div>
+    <h2 class="geo-side-title">Mark the map</h2>
+    <div class="field"><label for="geoWorksheetTask">Official map task</label><select id="geoWorksheetTask">${options}</select></div>
+    <div class="geo-ws-prompt">${esc(q ? q.prompt : '')}</div>
+    ${en ? enBlock(en) : ''}
+    <p class="small muted geo-ws-intro">Place <strong>${req}</strong> dot${req === 1 ? '' : 's'} on the map and write the name for each dot. Drag a dot to adjust it, then press <strong>Check map</strong>.</p>
+    <div class="geo-ws-rows">${rows}</div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn btn-primary" data-action="map-ws-check">Check map</button><button class="btn btn-outline btn-sm" data-action="map-ws-clear">Clear</button></div>
+    <div id="geoWsStale" class="small geo-ws-stale" ${ws.stale ? '' : 'hidden'}>Answers changed — press Check map again.</div>
+    ${resultBlock}
+    <div class="small muted" style="margin-top:9px">Study check: each required dot is marked individually. In the exam each Thematic Units question is worth 2 points.</div>`;
+}
+function geoWorksheetButtonForQuestion(q) {
+  if (!q || q.code !== 'geo') return '';
+  const task = geoTask(q.num);
+  if (!task) return '';
+  return `<div class="geo-ws-cta"><button class="btn btn-outline" data-action="map-worksheet-open" data-task="${task.n}">⌖ Open Map worksheet for Q${task.n} →</button><span class="small muted">Place dots, write the names and get them checked.</span></div>`;
+}
+
 function geoExploreSideHtml() {
   const visible = GEO_MAP.entities.filter(e => mapState.layers && e.groups.some(g => mapState.layers.includes(g))).length;
   const jump = `<div class="field" style="margin-top:2px"><label for="geoJump">Jump to a place</label><select id="geoJump"><option value="">Choose a place…</option>${GEO_GROUP_ORDER.map(g => {
@@ -312,20 +595,29 @@ function geoQuizSideHtml() {
 function renderMapLab() {
   ensureMapState();
   if (mapState.mode === 'quiz' && !mapState.quiz) mapState.quiz = createGeoQuiz(mapState.quizFilter);
+  if (mapState.mode === 'worksheet' && !mapState.worksheet) {
+    const n = geoTask(mapState.worksheetTask) ? mapState.worksheetTask : 63;
+    mapState.worksheet = createGeoWorksheet(n);
+    mapState.worksheetTask = n;
+    mapState.wsView = null;
+  }
   const mastered = geoMasteredCount();
-  const side = mapState.mode === 'explore' ? geoExploreSideHtml() : geoQuizSideHtml();
+  const side = mapState.mode === 'explore' ? geoExploreSideHtml() : mapState.mode === 'worksheet' ? geoWorksheetSideHtml() : geoQuizSideHtml();
   const topbar = mapState.mode === 'explore'
     ? `<button class="btn btn-outline btn-sm" data-action="map-toggle-labels">${mapState.labels ? 'Labels on' : 'Show labels'}</button><button class="btn btn-outline btn-sm" data-action="map-reset">Reset view</button>`
-    : `<span class="small muted">Map quiz · click a dot</span>`;
+    : mapState.mode === 'worksheet'
+      ? `<span class="small muted">Worksheet · click the map to place a dot</span><button class="btn btn-outline btn-sm" data-action="map-reset">Reset view</button>`
+      : `<span class="small muted">Map quiz · click a dot</span>`;
   view.innerHTML = `<div class="page geomap-page">
     <div class="page-head geomap-head">
       <div><div class="eyebrow">Geography · official map tasks 51–70</div><h1>Geography Map Lab</h1>
-      <p class="lead">Learn every place the geography map tasks ask you to locate — cities, islands, rivers, lagoons, lakes, bridges, regions and more. Explore the dots, then test yourself without names.</p></div>
+      <p class="lead">Learn every place the geography map tasks ask you to locate — cities, islands, rivers, lagoons, lakes, bridges, regions and more. Explore, take the map quiz, or open a blank <strong>Map worksheet</strong> to place dots and write your answers.</p></div>
       <div class="geomap-head-stats"><div><strong>${GEO_MAP.entities.length}</strong><span>places</span></div><div><strong>20</strong><span>map tasks</span></div><div><strong>${mastered}</strong><span>mastered</span></div></div>
     </div>
     <div class="tabs geo-tabs">
       <button class="tab${mapState.mode === 'explore' ? ' active' : ''}" data-action="map-mode" data-mode="explore">Explore map</button>
       <button class="tab${mapState.mode === 'quiz' ? ' active' : ''}" data-action="map-mode" data-mode="quiz">Map quiz${mastered ? ' · ' + mastered : ''}</button>
+      <button class="tab${mapState.mode === 'worksheet' ? ' active' : ''}" data-action="map-mode" data-mode="worksheet">Map worksheet</button>
     </div>
     <div class="geomap-layout">
       <aside class="geomap-side card card-pad">${side}</aside>
@@ -344,6 +636,8 @@ function bindGeoMapUI() {
   if (jump) jump.addEventListener('change', e => { if (e.target.value) geoFocusEntity(e.target.value); });
   const qs = document.getElementById('geoQuizTask');
   if (qs) qs.addEventListener('change', e => geoSetQuizFilter(e.target.value));
+  const wst = document.getElementById('geoWorksheetTask');
+  if (wst) wst.addEventListener('change', e => geoSetWorksheetTask(e.target.value));
 }
 
 /* ---------- Leaflet map ---------- */
@@ -406,7 +700,10 @@ function initGeoMap() {
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('Boundaries: peterdsp / OpenStreetMap · study map');
   map.on('moveend', () => {
-    if (mapState.mode === 'explore' && geoMapInstance === map) mapState.view = { center: [map.getCenter().lat, map.getCenter().lng], zoom: map.getZoom() };
+    if (geoMapInstance !== map) return;
+    const view = { center: [map.getCenter().lat, map.getCenter().lng], zoom: map.getZoom() };
+    if (mapState.mode === 'explore') mapState.view = view;
+    else if (mapState.mode === 'worksheet') mapState.wsView = view;
   });
   const markerLayer = L.layerGroup().addTo(map);
   geoMarkerById = {};
@@ -429,7 +726,7 @@ function initGeoMap() {
       geoMarkerById[ent.id] = m;
     }
     if (!mapState.view) mapState.view = { center: [map.getCenter().lat, map.getCenter().lng], zoom: map.getZoom() };
-  } else {
+  } else if (mapState.mode === 'quiz') {
     const q = mapState.quiz;
     if (q && !q.finished) {
       const it = q.items[q.i];
@@ -456,6 +753,43 @@ function initGeoMap() {
       }
     } else {
       map.fitBounds(base.getBounds(), { padding: [10, 10], maxZoom: 7 });
+    }
+  } else if (mapState.mode === 'worksheet') {
+    const ws = mapState.worksheet;
+    if (!ws) {
+      map.fitBounds(base.getBounds(), { padding: [10, 10], maxZoom: 7 });
+    } else {
+      if (mapState.wsView) map.setView(mapState.wsView.center, mapState.wsView.zoom, { animate: false });
+      else map.fitBounds(base.getBounds(), { padding: [10, 10], maxZoom: 7 });
+      ws.slots.forEach((dot, i) => {
+        if (!dot) return;
+        const pin = L.divIcon({ className: 'geo-ws-pin-wrap', html: `<span class="geo-ws-pin">${i + 1}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        const marker = L.marker([dot.lat, dot.lng], { draggable: true, icon: pin, zIndexOffset: 1000, bubblingMouseEvents: false });
+        marker.addTo(markerLayer);
+        marker.on('dragend', () => {
+          const pos = marker.getLatLng();
+          ws.slots[i] = { lat: Math.round(pos.lat * 100000) / 100000, lng: Math.round(pos.lng * 100000) / 100000 };
+          ws.checked = false; ws.result = null; ws.stale = false;
+          renderAll({ keepScroll: true });
+        });
+        geoMarkerById['ws-' + i] = marker;
+      });
+      map.on('click', e => {
+        const target = e.originalEvent && e.originalEvent.target;
+        if (target && target.closest && target.closest('.leaflet-marker-icon')) return;
+        geoWorksheetAddPoint(e.latlng.lat, e.latlng.lng);
+      });
+      if (ws.checked && ws.result) {
+        const task = geoTask(ws.task);
+        for (const id of task.entityIds) {
+          const ent = geoEntity(id);
+          if (!ent) continue;
+          const ring = L.circleMarker([ent.lat, ent.lng], { radius: 11, color: '#2c7653', weight: 2.5, dashArray: '4 4', fillColor: '#2c7653', fillOpacity: 0.12, interactive: true, bubblingMouseEvents: false });
+          ring.addTo(markerLayer);
+          ring.bindTooltip(ent.el, { direction: 'top', offset: [0, -6], className: 'geo-tip' });
+        }
+      }
+      if (!mapState.wsView) mapState.wsView = { center: [map.getCenter().lat, map.getCenter().lng], zoom: map.getZoom() };
     }
   }
   setTimeout(() => { if (geoMapInstance === map) map.invalidateSize(); }, 120);
