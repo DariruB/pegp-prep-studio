@@ -1,0 +1,14 @@
+# Local build/test tooling — not needed on GitHub Pages
+.pnpm-store/
+_deps/
+_tools/
+_source/
+
+# Private documents and machine-specific launch helpers
+.vscode/
+Greek_Residence_and_Tax_Route_Memo.*
+Greek_Residence_and_Tax_Route_Memo.pdf
+Greek_Residence_and_Tax_Route_Memo.docx
+build_memo.py
+start-pegp.bat
+start-pegp.ps1

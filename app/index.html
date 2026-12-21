@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e3342">
+  <meta name="description" content="Personal study studio for the Greek Π.Ε.Γ.Π. citizenship examination — official November 2026 question bank.">
+  <title>Π.Ε.Γ.Π. Prep Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation"></aside>
+    <div class="main-wrap">
+      <header class="mobile-head" id="mobileHead"></header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+  <script src="app-session.js"></script>
+  <script src="app-language.js"></script>
+  <script src="app-map.js"></script>
+  <script src="app-boot.js"></script>
+</body>
+</html>

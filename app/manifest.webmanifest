@@ -1,0 +1,17 @@
+{
+  "name": "Π.Ε.Γ.Π. Prep Studio",
+  "short_name": "PEGP Prep",
+  "description": "Personal study studio for the Greek Π.Ε.Γ.Π. naturalisation examination — official November 2026 question bank.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3efe5",
+  "theme_color": "#0e3342",
+  "lang": "en",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+ "name": "Π.Ε.Γ.Π. Prep Studio",
+ "bankTitle": "Τράπεζα Θεμάτων Π.Ε.Γ.Π. — Νοέμβριος 2026",
+ "examPeriod": "2026/11",
+ "examPeriodId": 12,
+ "snapshotDate": "2026-12-18",
+ "source": "https://exetaseis-ithageneia.ypes.gr/",
+ "counts": {
+  "theory": 300,
+  "written": 100,
+  "listening": 50,
+  "speaking": 25,
+  "total": 475
+ },
+ "theoryBySubject": {
+  "geo": 70,
+  "his": 80,
+  "cul": 70,
+  "ins": 80
+ },
+ "generalDocs": [
+  {
+   "docId": 1057902,
+   "category": 4,
+   "title": "Κατανόηση Προφορικού Λόγου απαντήσεις",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057908,
+   "category": 2,
+   "title": "Ιστορία 80 ερωτήσεις και απαντήσεις",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057904,
+   "category": 3,
+   "title": "Κατανόηση και Παραγωγή Γραπτού Λόγου απαντήσεις Επικαιροποίηση 26 10 2026 ",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057910,
+   "category": 6,
+   "title": "Θεσμοί του Πολιτεύματος 80 ερωτήσεις και απαντήσεις",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057906,
+   "category": 7,
+   "title": "Πολιτισμός 70 ερωτήσεις και απαντήσεις",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057911,
+   "category": 3,
+   "title": "Κατανόηση και Παραγωγή Γραπτού Λόγου 100 θέματα",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057905,
+   "category": 5,
+   "title": "Παραγωγή Προφορικού Λόγου 25 θέματα προετοιμασίας με εικόνες",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057903,
+   "category": 4,
+   "title": "Κατανόηση Προφορικού Λόγου 50 θέματα - Επικαιροποίηση 13 10 2026",
+   "examPeriod": 12
+  },
+  {
+   "docId": 1057909,
+   "category": 1,
+   "title": "Γεωγραφία 70 ερωτήσεις και απαντήσεις Επικαιροποίηση 30 09 2026",
+   "examPeriod": 12
+  }
+ ],
+ "fileHashes": {
+  "geography": "b2c569c8349c9150d4a96bf685647657d66bfc7ba08e12b02badddaf301e869a",
+  "history": "250cf4805ff5b41168fbf1ca3a9e17353fcb42cc0470002ca703fc1b3e5691d7",
+  "culture": "5163ff77c395802de2f24f88cfb65be7cc4681c128c6801e1d6d2566bceaea2d",
+  "institutions": "1f09beeb569cae5ac98d86a44f3d130ab3581eeb9e94edf2dcdae470ea379e0f",
+  "written_topics": "b7fe2e50c368f1b9d9405b54ae760e0e7ca94409f5341268dfa294d4262a1dfb",
+  "written_answers": "87d884808258dcc9c13d0107f42d4e3cf8ec6eef609ad72c5b8862c0122333b5",
+  "listening_topics": "7fed028911477ec21dc5399fea372586f84ecd6d10a696f580f44068cee6a170",
+  "listening_answers": "888bb3c677ac4da601cc0e3cbbcb78657541dc1a0ecf80e5dd714af897a3993a",
+  "speaking_topics": "6f5238df5f06d91c82fd89cb36c6c789997a2bc54bee7e0703f47830c8f8aa50"
+ },
+ "nextExam": "2027-04-18",
+ "examFee": 150
+}
