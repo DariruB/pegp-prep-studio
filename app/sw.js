@@ -1,5 +1,5 @@
 /* Π.Ε.Γ.Π. Prep Studio service worker — app shell + data offline cache */
-const CACHE = 'pegp-studio-v9-2026-11-en-map';
+const CACHE = 'pegp-studio-v10-2026-11-en-map';
 const ASSETS = [
   './', 'index.html', 'styles.css',
   'app.js', 'app-session.js', 'app-language.js', 'app-map.js', 'app-boot.js',
@@ -21,7 +21,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.includes('/api/')) return;
-  if (url.pathname.includes('/audio/')) return; // streamed from the local server; not cached
   if (req.mode === 'navigate') {
     event.respondWith(caches.match('./index.html').then(r => r || fetch(req)).catch(() => caches.match('./index.html')));
     return;

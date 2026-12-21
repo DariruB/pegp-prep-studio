@@ -32,7 +32,7 @@ The repo includes a ready GitHub Actions workflow (`.github/workflows/deploy-pag
 | **Practice** | Smart spaced repetition, subject practice, all-in-order practice, bookmarks, single-question drill, self-check for written formats. Answers are checked against the official answer key. |
 | **Geography Map Lab** | Interactive, offline map of Greece with two colour layers: **Regions of Greece (13)** and **Π.Ε. — Regional Units (74)**, both with names and unique colours. Also 73 labelled places from all 20 official Geography map tasks (Q51–Q70): cities, islands, rivers, lagoons, lakes, bridges, waterfalls, marble areas, spa towns, ports and regions. 14 place-layer toggles, jump-to-place search, English names and a map quiz. |
 | **Mock exam** | 20 auto-marked official questions in the real distribution (4 Geography · 6 History · 4 Culture · 6 Institutions), 2 points each, 40 points total, pass ≥ 20/40. Timer optional. |
-| **Listening** | All 50 official recorded topics with the official MP3 audio; 5 multiple-choice + 5 true/false items each (15 points). Auto-marked. |
+| **Listening** | All 50 official recorded topics; audio is streamed directly from the official Ministry URL for each topic (internet needed). 5 multiple-choice + 5 true/false items each (15 points). Auto-marked. |
 | **Writing** | All 100 official reading-and-writing topics. Reading text, Part A, Part B, the writing task and the official answer key. The 80–100 word Greek essay can be graded by DeepSeek AI (12-point scale). |
 | **Speaking** | All 25 official photo-based speaking topics with the scanned topic page, microphone recording, browser speech-to-text (Greek), editable transcript and optional DeepSeek AI feedback (15-point scale, transcript-based only). |
 | **Review** | Due questions, bookmarks, spaced-repetition schedule explanation. |
@@ -48,7 +48,7 @@ The app also renders the official **scanned page** for every theory question and
 3. Choose `deepseek-chat` (recommended) or `deepseek-reasoner`.
 4. Go to **Writing → any topic → Writing task**, or **Speaking → any topic**, type/transcribe your answer and click **Grade with AI**.
 
-The key is stored **only in your browser's local storage**. When you click grade, the key is sent to the local app server (`server.mjs`) which forwards the request to `https://api.deepseek.com/chat/completions`; the server never writes the key to disk or logs it. Use **Settings → Test AI connection** to verify.
+The key is stored **only in your browser's local storage**. When you grade through the local app, the local server (`server.mjs`) forwards the request to `https://api.deepseek.com/chat/completions`; on the static GitHub Pages version the app calls DeepSeek directly from the browser. In both cases the server/statics never writes the key to disk. Use **Settings → Test AI connection** to verify.
 
 AI feedback is a **practice estimate**, not an official Π.Ε.Γ.Π. score. For speaking, the AI sees only the transcript, so pronunciation/accent cannot be assessed.
 
@@ -58,7 +58,8 @@ AI feedback is a **practice estimate**, not an official Π.Ε.Γ.Π. score. For 
 
 - Progress, correct/wrong counts, spaced-repetition boxes, exam attempts, drafts, essay and speaking feedback, and the API key are stored in `localStorage` in this browser profile on this computer.
 - **Export** creates a JSON backup (without the API key). **Import** restores a backup. **Reset** clears progress but keeps the key.
-- The app loads data from the local server; listening audio is served from `app/audio/` (283 MB, 50 MP3 files).
+- The app no longer bundles the MP3 files (previously 283 MB). Each listening topic stores the official audio URL (for example `…/getExamTopicAudio/485/907951`) and streams it from `exetaseis-ithageneia.ypes.gr`; internet is required for audio playback and the offline map/data cache does not include audio.
+- Playback depends on the Ministry server staying available. The removed local MP3s are backed up in `_source/audio-offline/` (not deployed) in case you ever need to bundle them again.
 - No external fonts, analytics or trackers are loaded.
 - The official bank was downloaded on 18 December 2026 from the Ministry platform `https://exetaseis-ithageneia.ypes.gr/`.
 
@@ -71,7 +72,7 @@ AI feedback is a **practice estimate**, not an official Π.Ε.Γ.Π. score. For 
 ## Files
 
 ```
-app/                 static front-end + data + audio + page images
+app/                 static front-end + data + page images (about 25 MB)
   index.html
   styles.css
   app.js             core, state, dashboard, theory home, review, mock landing
@@ -82,7 +83,7 @@ app/                 static front-end + data + audio + page images
   vendor/leaflet/    Leaflet 1.9.4 (local, offline map engine)
   data/theory.json   300 theory questions
   data/written.json  100 writing topics (texts, questions, answers)
-  data/listening.json 50 listening topics with answers
+  data/listening.json 50 listening topics, answers and official audio URLs
   data/speaking.json 25 speaking topics + intro questions
   data/meta.json     bank snapshot metadata
   data/translations.json  machine English translations (all question texts)
@@ -90,7 +91,6 @@ app/                 static front-end + data + audio + page images
   data/greece-units.geojson  74 Greek regional-unit boundaries (open data, offline)
   data/regions.json  13 administrative regions: names, colours, labels, unit mapping
   data/units.json  74 Π.Ε.: Greek/English names, unique colours, label centres
-  audio/             50 official MP3 recordings
   pages/             203 scanned official pages (theory + speaking)
   icons/             PWA icons
   sw.js              offline shell/data service worker
@@ -98,6 +98,7 @@ server.mjs           local static server + DeepSeek proxy + bank update check
 start-pegp.bat       double-click launcher (opens browser)
 start-pegp.ps1       PowerShell launcher
 _source/             download/parse scripts, original official PDFs, test scripts
+                     (audio-offline/ holds the removed local MP3 backup; gitignored, not deployed)
 ```
 
 ## Geography Map Lab

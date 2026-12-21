@@ -5,9 +5,9 @@ Yes — the app can be hosted for free as a static GitHub Pages site. This repo 
 ## What works on the hosted (static) version
 
 - All 300 theory questions, practice, mock exams, review, English translations
-- Writing, listening audio (streams from GitHub Pages; requires internet), speaking recorder/transcript
+- Writing and listening audio (each topic streams directly from its official Ministry URL; requires internet), speaking recorder/transcript
 - The Geography Map Lab and both colour layers
-- Service-worker caching of the app, data and map; audio is streamed and not cached offline
+- Service-worker caching of the app, data and map; listening audio is not bundled and not cached offline — the app is now about 25 MB instead of about 308 MB
 - DeepSeek essay/speaking grading — if your phone has internet and you enter your key in Settings. On GitHub Pages the app calls `api.deepseek.com` directly from the browser; the key is stored only in that browser.
 - Interactive PWA install on the phone home screen
 
@@ -33,7 +33,7 @@ git remote add origin https://github.com/YOUR-GITHUB-USERNAME/pegp-prep-studio.g
 git push -u origin main
 ```
 
-This uploads about 308 MB because the app contains all 50 official listening MP3s, so the first push may take several minutes. Do not use Git LFS for the MP3s: Pages needs the actual files.
+This uploads only about 25 MB: the 50 listening MP3s are no longer in the app. Each listening topic stores the official Ministry audio URL and streams it when you play it. The local MP3 backup stays in `_source/audio-offline/` (gitignored, not uploaded).
 
 Then on GitHub:
 
@@ -52,7 +52,7 @@ Then on GitHub:
 
 ## Updating the site later
 
-Push your changes to `main`; GitHub Actions redeploys automatically. After changing app data/code, bump the cache name in `app/sw.js` (for example from `v9` to `v10`) so phones pick up the new version, then refresh/reopen the app.
+Push your changes to `main`; GitHub Actions redeploys automatically. After changing app data/code, bump the cache name in `app/sw.js` (for example from `v10` to `v11`) so phones pick up the new version, then refresh/reopen the app.
 
 ## Privacy / hosting notes
 

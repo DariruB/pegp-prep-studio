@@ -32,6 +32,7 @@ function renderListeningTopic(n) {
   const st = listenState;
   const ans = st.answers;
   const tr = (translationOn() && TRANSLATIONS.listening) ? (TRANSLATIONS.listening[String(n)] || null) : null;
+  const audioSrc = t.audioUrl || `audio/listening-${pad2(n)}.mp3`;
   const aHtml = t.partA.map(q => {
     const trq = tr && tr.partA ? tr.partA[q.n - 1] : null;
     const opts = q.options.map((o, oi) => {
@@ -63,8 +64,8 @@ function renderListeningTopic(n) {
       <div class="session-head"><a class="back" href="#/listening">← All listening topics</a><span class="pill pill-blue">Σελίδα · Topic ${n} / 50</span></div>
       <div class="page-head"><div><div class="eyebrow">Κατανόηση Προφορικού Λόγου</div><h1>Listening · Topic ${n}</h1><p class="lead">Listen to the recording as many times as you like in practice. Then answer all 10 items.</p></div></div>
       <div class="card audio-card">
-        <audio controls preload="metadata" src="audio/listening-${pad2(n)}.mp3"></audio>
-        <div class="audio-note">Official Ministry audio · ${n}.mp3</div>
+        <audio controls preload="metadata" src="${esc(audioSrc)}"></audio>
+        <div class="audio-note">Official Ministry audio · streamed directly from <a href="${esc(audioSrc)}" target="_blank" rel="noopener">exetaseis-ithageneia.ypes.gr ↗</a></div>
       </div>
       <div class="listen-part-title">Μέρος Α · multiple choice</div>
       <div class="small muted" style="margin-bottom:10px">Choose the correct answer, α / β / γ.</div>
