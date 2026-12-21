@@ -33,6 +33,10 @@ const ACTIONS = {
   'match-blank': (el) => matchClickBlank(parseInt(el.dataset.n, 10)),
   'match-check': () => matchCheck(),
   'match-clear': () => matchClear(),
+  'sort-item': (el) => sortSelectItem(parseInt(el.dataset.sortItem, 10)),
+  'sort-column': (el) => sortClickColumn(el.dataset.sortCol),
+  'sort-check': () => sortCheck(),
+  'sort-clear': () => sortClear(),
   'map-quiz-next': () => mapQuizNext(),
   'map-quiz-reveal': () => mapQuizReveal(),
   'map-quiz-restart': () => mapQuizRestart(),
@@ -120,6 +124,35 @@ view.addEventListener('drop', (e) => {
 });
 view.addEventListener('dragend', () => {
   view.querySelectorAll('.dragging, .drag-over').forEach(x => x.classList.remove('dragging', 'drag-over'));
+});
+
+/* ---------- drag & drop for two-column classification ---------- */
+view.addEventListener('dragstart', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-sort-item]') : null;
+  if (!el || el.disabled) return;
+  const val = el.getAttribute('data-sort-item');
+  if (e.dataTransfer) { e.dataTransfer.setData('text/plain', val); e.dataTransfer.effectAllowed = 'move'; }
+  el.classList.add('dragging');
+});
+view.addEventListener('dragover', (e) => {
+  const col = e.target && e.target.closest ? e.target.closest('[data-sort-col]') : null;
+  if (!col) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  view.querySelectorAll('.sort-col.drag-over').forEach(x => { if (x !== col) x.classList.remove('drag-over'); });
+  col.classList.add('drag-over');
+});
+view.addEventListener('dragleave', (e) => {
+  const col = e.target && e.target.closest ? e.target.closest('[data-sort-col]') : null;
+  if (col) col.classList.remove('drag-over');
+});
+view.addEventListener('drop', (e) => {
+  const col = e.target && e.target.closest ? e.target.closest('[data-sort-col]') : null;
+  if (!col) return;
+  e.preventDefault();
+  const raw = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+  const i = parseInt(raw, 10);
+  if (!isNaN(i)) sortPlaceItem(i, col.getAttribute('data-sort-col'));
 });
 
 let speakingDraftSaveTimer = null;

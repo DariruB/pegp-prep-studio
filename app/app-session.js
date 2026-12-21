@@ -272,7 +272,7 @@ function selfGrade(known) {
 }
 function nextPractice() {
   if (!session || session.kind !== 'practice' || !session.result) return;
-  session.pick = null; session.picks = {}; session.result = null; session.revealed = false; session.match = null;
+  session.pick = null; session.picks = {}; session.result = null; session.revealed = false; session.match = null; session.sortState = null;
   if (session.index + 1 >= session.queue.length) {
     const correct = session.log.filter(x => x.correct).length;
     const answered = session.log.length;
@@ -344,9 +344,12 @@ function renderPracticePage() {
   const res = session.result;
   const tr = (translationOn() && TRANSLATIONS.theory) ? (TRANSLATIONS.theory[q.id] || null) : null;
   const matchData = (typeof MATCHING !== 'undefined' && MATCHING[q.id]) ? MATCHING[q.id] : null;
+  const sortData = (typeof COLUMN_SORT !== 'undefined' && COLUMN_SORT[q.id]) ? COLUMN_SORT[q.id] : null;
   let body = '';
 
-  if (matchData) {
+  if (sortData) {
+    body = renderColumnSortPractice(q, sortData, tr);
+  } else if (matchData) {
     body = renderMatchingPractice(q, matchData, tr);
   } else if (q.type === 'mc') {
     const sel = session.pick;

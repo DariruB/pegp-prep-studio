@@ -4,6 +4,7 @@
    and check them automatically against the official answer key.
    ============================================================ */
 let MATCHING = {};
+let COLUMN_SORT = {};
 
 function matchBlankNumbers(data) {
   const nums = [...String(data.body || '').matchAll(/\{(\d+)\}/g)].map(m => Number(m[1]));
@@ -133,6 +134,120 @@ function renderMatchingPractice(q, data, tr) {
       <div class="match-sentences">${bodyHtml}</div>
       <div class="match-bank-wrap"><div class="eyebrow">Word bank</div><div class="match-chips">${bankHtml}</div></div>
     </div>
+    ${enBlock(tr && tr.text)}
+    ${status}`;
+}
+
+/* ---------- Two-column classification (drag a name into a column) ---------- */
+function columnSortStateFor(q) {
+  if (!session || !COLUMN_SORT || !COLUMN_SORT[q.id]) return null;
+  if (!session.sortState || session.sortState.qid !== q.id) {
+    session.sortState = { qid: q.id, selected: null, placements: {} };
+  }
+  return session.sortState;
+}
+function sortSelectItem(i) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_SORT[q.id];
+  if (!data || isNaN(i) || i < 0 || i >= data.items.length) return;
+  const s = columnSortStateFor(q);
+  if (s.placements[i] !== undefined) {
+    delete s.placements[i];
+    s.selected = null;
+    renderAll({ keepScroll: true });
+    return;
+  }
+  s.selected = s.selected === i ? null : i;
+  renderAll({ keepScroll: true });
+}
+function sortPlaceItem(i, col) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_SORT[q.id];
+  if (!data || isNaN(i) || i < 0 || i >= data.items.length) return;
+  if (!data.columns.some(c => c.id === col)) return;
+  const s = columnSortStateFor(q);
+  s.placements[i] = col;
+  s.selected = null;
+  renderAll({ keepScroll: true });
+}
+function sortClickColumn(col) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  if (!COLUMN_SORT[q.id]) return;
+  const s = columnSortStateFor(q);
+  if (s.selected !== null && s.selected !== undefined) {
+    const i = s.selected;
+    sortPlaceItem(i, col);
+    return;
+  }
+  toast('Tap or drag a name first, then tap its column.');
+}
+function sortClear() {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const s = columnSortStateFor(q);
+  if (!s) return;
+  s.placements = {}; s.selected = null;
+  renderAll({ keepScroll: true });
+}
+function sortCheck() {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_SORT[q.id];
+  if (!data) return;
+  const s = columnSortStateFor(q);
+  if (data.items.some((_, i) => s.placements[i] === undefined)) { toast('Place every name in one of the two columns first.'); return; }
+  const details = {};
+  let right = 0;
+  data.items.forEach((it, i) => {
+    const ok = s.placements[i] === it.col;
+    details[i] = ok;
+    if (ok) right++;
+  });
+  const allCorrect = right === data.items.length;
+  session.result = { correct: allCorrect, user: 'sort', details, right, total: data.items.length };
+  recordTheory(q.id, allCorrect);
+  session.log.push({ id: q.id, correct: allCorrect });
+  saveSession();
+  renderAll({ keepScroll: true });
+}
+function renderColumnSortPractice(q, data, tr) {
+  const s = columnSortStateFor(q);
+  const res = session.result;
+  const selected = s.selected;
+  const itemButton = (it, i, placed) => {
+    let cls = 'sort-chip';
+    if (placed) cls += ' placed';
+    if (selected === i) cls += ' selected';
+    if (res && res.details) cls += res.details[i] ? ' right' : ' wrong';
+    return `<button class="${cls}" data-action="sort-item" data-sort-item="${i}" draggable="${res ? 'false' : 'true'}" ${res ? 'disabled' : ''} aria-pressed="${selected === i}">${esc(it.text)}</button>`;
+  };
+  const cols = data.columns.map((col, ci) => {
+    const items = data.items.map((it, i) => ({ it, i })).filter(x => s.placements[x.i] === col.id);
+    const chips = items.length
+      ? items.map(x => itemButton(x.it, x.i, true)).join('')
+      : '<span class="sort-empty">Drop names here</span>';
+    return `<div class="sort-col${selected !== null && selected !== undefined ? ' armed' : ''}" data-action="sort-column" data-sort-col="${esc(col.id)}">
+      <div class="sort-col-head"><span class="sort-col-title">${esc(col.label)}</span><span class="sort-col-count">${items.length} / ${data.items.length}</span></div>
+      <div class="sort-dropzone">${chips}</div>
+    </div>`;
+  }).join('');
+  const unplaced = data.items.map((it, i) => ({ it, i })).filter(x => s.placements[x.i] === undefined);
+  const bank = unplaced.length ? unplaced.map(x => itemButton(x.it, x.i, false)).join('') : '<span class="sort-empty">All names placed</span>';
+  let status = '';
+  if (res) {
+    const official = data.columns.map(col => `${esc(col.label)}: ${esc(data.items.filter(it => it.col === col.id).map(it => it.text).join(', '))}`).join('<br>');
+    status = `<div class="feedback ${res.correct ? 'ok' : 'bad'}"><div class="fb-title">${res.correct ? 'Σωστά! ✓' : 'Some names are in the wrong column'}</div><div>${res.right} of ${res.total} names in the correct column.</div></div>
+      <div class="official-box"><div class="ob-label">Official answer</div>${official}</div>
+      <div class="q-actions"><span></span><button class="btn btn-primary btn-lg" data-action="next">${session.index + 1 >= session.queue.length ? 'Finish session →' : 'Next question →'}</button></div>`;
+  } else {
+    status = `<div class="btn-row match-actions"><button class="btn btn-primary btn-sm" data-action="sort-check">Check answers</button><button class="btn btn-outline btn-sm" data-action="sort-clear">Reset</button><span class="small muted">${selected !== null && selected !== undefined ? 'Now tap the column where it belongs.' : 'Drag a name into a column — or tap a name, then tap a column.'}</span></div>`;
+  }
+  return `<div class="q-instructions">Sort all eight names into the two correct columns.</div>
+    <div class="sort-board">${cols}</div>
+    <div class="sort-bank-wrap"><div class="eyebrow">Names to sort</div><div class="sort-bank">${bank}</div></div>
     ${enBlock(tr && tr.text)}
     ${status}`;
 }

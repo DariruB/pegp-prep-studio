@@ -1,5 +1,5 @@
 /* Π.Ε.Γ.Π. Prep Studio service worker — app shell + data offline cache */
-const CACHE = 'pegp-studio-v12-2026-11-en-map';
+const CACHE = 'pegp-studio-v13-2026-11-en-map';
 const ASSETS = [
   './', 'index.html', 'styles.css',
   'app.js', 'app-session.js', 'app-language.js', 'app-map.js', 'app-matching.js', 'app-boot.js',
@@ -7,7 +7,7 @@ const ASSETS = [
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'data/theory.json', 'data/written.json', 'data/listening.json',
   'data/speaking.json', 'data/meta.json', 'data/translations.json',
-  'data/geo-map.json', 'data/greece-units.geojson', 'data/regions.json', 'data/units.json', 'data/matching.json'
+  'data/geo-map.json', 'data/greece-units.geojson', 'data/regions.json', 'data/units.json', 'data/matching.json', 'data/column-sort.json'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

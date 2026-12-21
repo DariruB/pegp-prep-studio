@@ -31,6 +31,7 @@ The repo includes a ready GitHub Actions workflow (`.github/workflows/deploy-pag
 | **Theory bank** | All 300 official questions: Geography 70, History 80, Culture 70, Institutions of the State 80. 144 multiple-choice, 47 true/false sets (auto-marked), 109 written/open formats (self-check). |
 | **Practice** | Smart spaced repetition, subject practice, all-in-order practice, bookmarks, single-question drill, self-check for written formats. Answers are checked against the official answer key. |
 | **Word-bank matching (drag & drop)** | 18 official sentence-completion questions where you choose words/phrases from a word bank — including **Geography Θέμα 16**. Drag a word into a gap, or tap a word then tap its gap; answers are checked automatically per gap. |
+| **Two-column sorting (drag & drop)** | All 3 official Geography questions that ask you to classify eight names into two columns — **Geography Θέμα 44, 46, 47**. Drag/tap names into the correct column: Ποταμοί / Λίμνες or Ηπειρωτική / Νησιωτική Ελλάδα; checked automatically. |
 | **Geography Map Lab** | Interactive, offline map of Greece with two colour layers: **Regions of Greece (13)** and **Π.Ε. — Regional Units (74)**, both with names and unique colours. Also 73 labelled places from all 20 official Geography map tasks (Q51–Q70): cities, islands, rivers, lagoons, lakes, bridges, waterfalls, marble areas, spa towns, ports and regions. 14 place-layer toggles, jump-to-place search, English names, a map quiz and a **Map worksheet** where you place numbered dots, write names and get checked. |
 | **Mock exam** | 20 auto-marked official questions in the real distribution (4 Geography · 6 History · 4 Culture · 6 Institutions), 2 points each, 40 points total, pass ≥ 20/40. Timer optional. |
 | **Listening** | All 50 official recorded topics; audio is streamed directly from the official Ministry URL for each topic (internet needed). 5 multiple-choice + 5 true/false items each (15 points). Auto-marked. |
@@ -94,6 +95,7 @@ app/                 static front-end + data + page images (about 25 MB)
   data/regions.json  13 administrative regions: names, colours, labels, unit mapping
   data/units.json  74 Π.Ε.: Greek/English names, unique colours, label centres
   data/matching.json  structured 18 word-bank matching questions
+  data/column-sort.json  Geography 44/46/47 two-column classification data
   pages/             203 scanned official pages (theory + speaking)
   icons/             PWA icons
   sw.js              offline shell/data service worker
@@ -121,6 +123,16 @@ These are the 18 official questions that ask you to choose words/phrases from a 
 - **Phone/tablet:** tap a word chip to select it, then tap the gap. Tap a filled gap to send that word back to the bank.
 - Press **Check answers**. Each gap is marked green (correct) or red (wrong), you get a score like 4 / 4, and the official answer is shown. If all gaps are correct, the question counts as correct in your practice progress.
 - **Reset gaps** clears your placements before checking.
+
+## Two-column sorting (drag & drop)
+
+This interactive format is used for the three Geography questions that ask you to place a list of names into two columns: **Geography 44** (Ποταμοί / Λίμνες), **Geography 46** and **Geography 47** (Ηπειρωτική Ελλάδα / Νησιωτική Ελλάδα).
+
+- Eight draggable names start in the **Names to sort** bank.
+- **Drag** a name into either column, or **tap** a name then tap a column; on desktop you can also drag a placed name to the other column.
+- Tap a placed name to send it back to the bank. **Check answers** requires all eight names to be placed.
+- Each name is marked green or red; you get a score like 8 / 8 and the official grouping. A fully correct question counts as correct in your practice progress.
+- **Reset** returns all names to the bank before checking.
 
 ## Notes and limitations
 

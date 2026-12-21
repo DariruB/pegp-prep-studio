@@ -551,7 +551,7 @@ function renderLanguageHome() {
 /* ---------- startup data ---------- */
 async function loadData() {
   const emptyGeo = { tasks: [], entities: [] };
-  const [theory, written, listening, speaking, meta, translations, geomap, geounits, georegions, unitsInfo, matching] = await Promise.all([
+  const [theory, written, listening, speaking, meta, translations, geomap, geounits, georegions, unitsInfo, matching, sorting] = await Promise.all([
     fetch('data/theory.json').then(r => { if (!r.ok) throw new Error('theory.json missing'); return r.json(); }),
     fetch('data/written.json').then(r => { if (!r.ok) throw new Error('written.json missing'); return r.json(); }),
     fetch('data/listening.json').then(r => { if (!r.ok) throw new Error('listening.json missing'); return r.json(); }),
@@ -562,7 +562,8 @@ async function loadData() {
     fetch('data/greece-units.geojson').then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('data/regions.json').then(r => r.ok ? r.json() : []).catch(() => []),
     fetch('data/units.json').then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch('data/matching.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))
+    fetch('data/matching.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    fetch('data/column-sort.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))
   ]);
   THEORY = theory; WRITTEN = written; LISTENING = listening; SPEAKING = speaking; META = meta;
   TRANSLATIONS = translations || { theory: {}, listening: {}, writing: {}, speaking: { intro: [], topics: {} } };
@@ -572,6 +573,7 @@ async function loadData() {
   GEO_REGIONS = georegions || [];
   GEO_UNIT_INFO = unitsInfo || [];
   MATCHING = matching || {};
+  COLUMN_SORT = sorting || {};
   THEORY_BY_ID = Object.fromEntries(THEORY.map(q => [q.id, q]));
   WRITTEN_BY_N = Object.fromEntries(WRITTEN.map(w => [w.n, w]));
   LISTENING_BY_N = Object.fromEntries(LISTENING.map(t => [t.n, t]));
