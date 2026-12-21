@@ -5,6 +5,7 @@
    ============================================================ */
 let MATCHING = {};
 let COLUMN_SORT = {};
+let COLUMN_PAIRS = {};
 
 function matchBlankNumbers(data) {
   const nums = [...String(data.body || '').matchAll(/\{(\d+)\}/g)].map(m => Number(m[1]));
@@ -248,6 +249,133 @@ function renderColumnSortPractice(q, data, tr) {
   return `<div class="q-instructions">Sort all eight names into the two correct columns.</div>
     <div class="sort-board">${cols}</div>
     <div class="sort-bank-wrap"><div class="eyebrow">Names to sort</div><div class="sort-bank">${bank}</div></div>
+    ${enBlock(tr && tr.text)}
+    ${status}`;
+}
+
+/* ---------- Στήλη Ι ↔ Στήλη ΙΙ pair matching ---------- */
+function columnPairStateFor(q) {
+  if (!session || !COLUMN_PAIRS || !COLUMN_PAIRS[q.id]) return null;
+  if (!session.pairState || session.pairState.qid !== q.id) {
+    session.pairState = { qid: q.id, selectedKey: null, assignments: {} };
+  }
+  return session.pairState;
+}
+function pairSelectRight(key) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_PAIRS[q.id];
+  if (!data || !data.right.some(r => r.key === key)) return;
+  const s = columnPairStateFor(q);
+  s.selectedKey = s.selectedKey === key ? null : key;
+  renderAll({ keepScroll: true });
+}
+function pairPlace(n, key) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_PAIRS[q.id];
+  if (!data || !data.right.some(r => r.key === key) || isNaN(n)) return;
+  const s = columnPairStateFor(q);
+  for (const k of Object.keys(s.assignments)) if (s.assignments[k] === key) delete s.assignments[k];
+  s.assignments[n] = key;
+  s.selectedKey = null;
+  renderAll({ keepScroll: true });
+}
+function pairClickLeft(n) {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_PAIRS[q.id];
+  if (!data || !data.left.some(x => x.n === Number(n))) return;
+  const s = columnPairStateFor(q);
+  if (s.selectedKey !== null && s.selectedKey !== undefined) {
+    pairPlace(Number(n), s.selectedKey);
+    return;
+  }
+  if (s.assignments[n] !== undefined) {
+    delete s.assignments[n];
+    s.selectedKey = null;
+    renderAll({ keepScroll: true });
+    return;
+  }
+  toast('Tap or drag a lettered answer from Στήλη ΙΙ first.');
+}
+function pairClear() {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const s = columnPairStateFor(q);
+  if (!s) return;
+  s.assignments = {}; s.selectedKey = null;
+  renderAll({ keepScroll: true });
+}
+function pairCheck() {
+  if (!session || session.kind !== 'practice' || session.result) return;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  const data = COLUMN_PAIRS[q.id];
+  if (!data) return;
+  const s = columnPairStateFor(q);
+  if (data.left.some(it => s.assignments[it.n] === undefined)) { toast('Match every row in Στήλη Ι first.'); return; }
+  const details = {};
+  let right = 0;
+  for (const it of data.left) {
+    const ok = s.assignments[it.n] === data.answers[String(it.n)];
+    details[it.n] = ok;
+    if (ok) right++;
+  }
+  const allCorrect = right === data.left.length;
+  session.result = { correct: allCorrect, user: 'pair', details, right, total: data.left.length };
+  recordTheory(q.id, allCorrect);
+  session.log.push({ id: q.id, correct: allCorrect });
+  saveSession();
+  renderAll({ keepScroll: true });
+}
+function renderColumnPairPractice(q, data, tr) {
+  const s = columnPairStateFor(q);
+  const res = session.result;
+  const selected = s.selectedKey;
+  const usedBy = {};
+  for (const [n, key] of Object.entries(s.assignments)) usedBy[key] = n;
+  const leftHtml = data.left.map(it => {
+    const assigned = s.assignments[it.n];
+    let cls = 'pair-row';
+    if (assigned !== undefined) cls += ' filled';
+    if (selected !== null && selected !== undefined) cls += ' armed';
+    if (res && res.details) cls += res.details[it.n] ? ' right' : ' wrong';
+    return `<div class="${cls}" data-action="pair-left" data-pair-left="${it.n}" data-n="${it.n}" aria-label="Row ${it.n}">
+      <div class="pair-left-main"><span class="pair-num">${it.n}.</span><span class="pair-text">${esc(it.text)}</span></div>
+      <span class="pair-slot">${assigned !== undefined ? esc(assigned) : '—'}</span>
+    </div>`;
+  }).join('');
+  const rightHtml = data.right.map(opt => {
+    const isUsed = usedBy[opt.key] !== undefined;
+    const isSelected = selected === opt.key;
+    return `<button class="pair-option${isUsed ? ' used' : ''}${isSelected ? ' selected' : ''}" data-action="pair-right" data-pair-right="${esc(opt.key)}" draggable="${res ? 'false' : 'true'}" ${res ? 'disabled' : ''} aria-pressed="${isSelected}">
+      <span class="pair-letter">${esc(opt.key)}</span><span class="pair-option-text">${esc(opt.text)}</span>
+    </button>`;
+  }).join('');
+  let status = '';
+  if (res) {
+    const official = data.left.map(it => {
+      const k = data.answers[String(it.n)];
+      const opt = data.right.find(o => o.key === k);
+      return `${it.n} → <strong>${esc(k)}</strong>. ${esc(opt ? opt.text : '')}`;
+    }).join('<br>');
+    status = `<div class="feedback ${res.correct ? 'ok' : 'bad'}"><div class="fb-title">${res.correct ? 'Σωστά! ✓' : 'Some matches need another look'}</div><div>${res.right} of ${res.total} matches correct.</div></div>
+      <div class="official-box"><div class="ob-label">Official answer</div>${official}</div>
+      <div class="q-actions"><span></span><button class="btn btn-primary btn-lg" data-action="next">${session.index + 1 >= session.queue.length ? 'Finish session →' : 'Next question →'}</button></div>`;
+  } else {
+    status = `<div class="btn-row match-actions"><button class="btn btn-primary btn-sm" data-action="pair-check">Check answers</button><button class="btn btn-outline btn-sm" data-action="pair-clear">Reset</button><span class="small muted">${selected !== null && selected !== undefined ? 'Now tap the matching row in Στήλη Ι.' : 'Drag an answer to a row — or tap an answer, then tap its row.'}</span></div>`;
+  }
+  return `<div class="q-instructions">Match each item of Στήλη Ι with the correct answer from Στήλη ΙΙ. Drag a lettered answer onto a row, or tap an answer then tap its row.</div>
+    <div class="pair-board">
+      <section class="pair-col">
+        <div class="pair-col-head"><span class="eyebrow">Στήλη Ι</span><strong>${esc(data.titleL)}</strong></div>
+        <div class="pair-left-list">${leftHtml}</div>
+      </section>
+      <section class="pair-col right">
+        <div class="pair-col-head"><span class="eyebrow">Στήλη ΙΙ</span><strong>${esc(data.titleR)}</strong></div>
+        <div class="pair-right-list">${rightHtml}</div>
+      </section>
+    </div>
     ${enBlock(tr && tr.text)}
     ${status}`;
 }

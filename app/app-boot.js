@@ -37,6 +37,10 @@ const ACTIONS = {
   'sort-column': (el) => sortClickColumn(el.dataset.sortCol),
   'sort-check': () => sortCheck(),
   'sort-clear': () => sortClear(),
+  'pair-right': (el) => pairSelectRight(el.dataset.pairRight),
+  'pair-left': (el) => pairClickLeft(parseInt(el.dataset.n, 10)),
+  'pair-check': () => pairCheck(),
+  'pair-clear': () => pairClear(),
   'map-quiz-next': () => mapQuizNext(),
   'map-quiz-reveal': () => mapQuizReveal(),
   'map-quiz-restart': () => mapQuizRestart(),
@@ -153,6 +157,34 @@ view.addEventListener('drop', (e) => {
   const raw = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
   const i = parseInt(raw, 10);
   if (!isNaN(i)) sortPlaceItem(i, col.getAttribute('data-sort-col'));
+});
+
+/* ---------- drag & drop for Στήλη Ι ↔ Στήλη ΙΙ matching ---------- */
+view.addEventListener('dragstart', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-pair-right]') : null;
+  if (!el || el.disabled) return;
+  if (e.dataTransfer) { e.dataTransfer.setData('text/plain', el.getAttribute('data-pair-right')); e.dataTransfer.effectAllowed = 'move'; }
+  el.classList.add('dragging');
+});
+view.addEventListener('dragover', (e) => {
+  const row = e.target && e.target.closest ? e.target.closest('[data-pair-left]') : null;
+  if (!row) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  view.querySelectorAll('.pair-row.drag-over').forEach(x => { if (x !== row) x.classList.remove('drag-over'); });
+  row.classList.add('drag-over');
+});
+view.addEventListener('dragleave', (e) => {
+  const row = e.target && e.target.closest ? e.target.closest('[data-pair-left]') : null;
+  if (row) row.classList.remove('drag-over');
+});
+view.addEventListener('drop', (e) => {
+  const row = e.target && e.target.closest ? e.target.closest('[data-pair-left]') : null;
+  if (!row) return;
+  e.preventDefault();
+  const raw = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+  if (!raw) return;
+  pairPlace(parseInt(row.getAttribute('data-pair-left'), 10), raw);
 });
 
 let speakingDraftSaveTimer = null;
