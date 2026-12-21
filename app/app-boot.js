@@ -29,6 +29,10 @@ const ACTIONS = {
   'map-ws-check': () => mapWorksheetCheck(),
   'map-ws-clear': () => mapWorksheetClear(),
   'map-ws-remove': (el) => mapWorksheetRemove(parseInt(el.dataset.i, 10)),
+  'match-token': (el) => matchSelectToken(parseInt(el.dataset.matchToken, 10)),
+  'match-blank': (el) => matchClickBlank(parseInt(el.dataset.n, 10)),
+  'match-check': () => matchCheck(),
+  'match-clear': () => matchClear(),
   'map-quiz-next': () => mapQuizNext(),
   'map-quiz-reveal': () => mapQuizReveal(),
   'map-quiz-restart': () => mapQuizRestart(),
@@ -80,6 +84,42 @@ view.addEventListener('click', async (e) => {
     console.error('Action failed:', action, err);
     toast(err && err.message ? err.message : 'Something went wrong.');
   }
+});
+
+/* ---------- drag & drop for word-bank matching ---------- */
+view.addEventListener('dragstart', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-match-token]') : null;
+  if (!el || el.disabled) return;
+  const val = el.getAttribute('data-match-token');
+  if (val === null || val === '') return;
+  if (e.dataTransfer) { e.dataTransfer.setData('text/plain', val); e.dataTransfer.effectAllowed = 'move'; }
+  el.classList.add('dragging');
+});
+view.addEventListener('dragover', (e) => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-match-blank]') : null;
+  if (!b || b.disabled) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  view.querySelectorAll('.match-blank.drag-over').forEach(x => { if (x !== b) x.classList.remove('drag-over'); });
+  b.classList.add('drag-over');
+});
+view.addEventListener('dragleave', (e) => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-match-blank]') : null;
+  if (b) b.classList.remove('drag-over');
+});
+view.addEventListener('drop', (e) => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-match-blank]') : null;
+  if (!b || b.disabled) return;
+  e.preventDefault();
+  const raw = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+  const id = parseInt(raw, 10);
+  if (isNaN(id)) return;
+  const n = parseInt(b.getAttribute('data-match-blank'), 10);
+  b.classList.remove('drag-over');
+  matchPlace(n, id);
+});
+view.addEventListener('dragend', () => {
+  view.querySelectorAll('.dragging, .drag-over').forEach(x => x.classList.remove('dragging', 'drag-over'));
 });
 
 let speakingDraftSaveTimer = null;

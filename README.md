@@ -30,6 +30,7 @@ The repo includes a ready GitHub Actions workflow (`.github/workflows/deploy-pag
 |---|---|
 | **Theory bank** | All 300 official questions: Geography 70, History 80, Culture 70, Institutions of the State 80. 144 multiple-choice, 47 true/false sets (auto-marked), 109 written/open formats (self-check). |
 | **Practice** | Smart spaced repetition, subject practice, all-in-order practice, bookmarks, single-question drill, self-check for written formats. Answers are checked against the official answer key. |
+| **Word-bank matching (drag & drop)** | 18 official sentence-completion questions where you choose words/phrases from a word bank — including **Geography Θέμα 16**. Drag a word into a gap, or tap a word then tap its gap; answers are checked automatically per gap. |
 | **Geography Map Lab** | Interactive, offline map of Greece with two colour layers: **Regions of Greece (13)** and **Π.Ε. — Regional Units (74)**, both with names and unique colours. Also 73 labelled places from all 20 official Geography map tasks (Q51–Q70): cities, islands, rivers, lagoons, lakes, bridges, waterfalls, marble areas, spa towns, ports and regions. 14 place-layer toggles, jump-to-place search, English names, a map quiz and a **Map worksheet** where you place numbered dots, write names and get checked. |
 | **Mock exam** | 20 auto-marked official questions in the real distribution (4 Geography · 6 History · 4 Culture · 6 Institutions), 2 points each, 40 points total, pass ≥ 20/40. Timer optional. |
 | **Listening** | All 50 official recorded topics; audio is streamed directly from the official Ministry URL for each topic (internet needed). 5 multiple-choice + 5 true/false items each (15 points). Auto-marked. |
@@ -80,6 +81,7 @@ app/                 static front-end + data + page images (about 25 MB)
   app-language.js    listening, writing, speaking, AI helpers, settings
   app-boot.js        global event wiring + boot
   app-map.js         Geography Map Lab: Leaflet map, layers, place info, map quiz
+  app-matching.js    word-bank drag & drop / tap matching and automatic checking
   vendor/leaflet/    Leaflet 1.9.4 (local, offline map engine)
   data/theory.json   300 theory questions
   data/written.json  100 writing topics (texts, questions, answers)
@@ -91,6 +93,7 @@ app/                 static front-end + data + page images (about 25 MB)
   data/greece-units.geojson  74 Greek regional-unit boundaries (open data, offline)
   data/regions.json  13 administrative regions: names, colours, labels, unit mapping
   data/units.json  74 Π.Ε.: Greek/English names, unique colours, label centres
+  data/matching.json  structured 18 word-bank matching questions
   pages/             203 scanned official pages (theory + speaking)
   icons/             PWA icons
   sw.js              offline shell/data service worker
@@ -109,6 +112,15 @@ Open **Geography map** in the sidebar, the dashboard card, or **Theory → Geogr
 - **Map quiz** — choose one official task (Q51–Q70) or all 20. A place name is shown and you click its dot; names are hidden, wrong choices reveal the right dot in green. Results, best streaks and missed places are tracked in local storage.
 - **Map worksheet** — choose any official map task (or open it directly from a Geography map question). The blank map has no answer dots: click the map to place the required number of numbered dots (e.g. 4 for Q63), type the place name for each dot, optionally drag a dot to refine its position, then press **Check map**. It accepts Greek or English names, small accent/ending typos and name order different from the official list. Q60 accepts any 2 of 3 volcano islands, Q64 any 4 of 5 North Aegean islands and Q68 any 2 of 4 citrus regional units. Region answers (Q61–Q63) are checked against the actual region polygons; Π.Ε. answers (Q68) against the regional-unit polygons; other places use a fair-radius check around the official location. After checking, it shows a score, per-dot feedback and the official answer, and draws green rings at the correct locations. Try again with **Clear**.
 - **Accuracy** — city, island, lagoon, lake, bridge and island labels were geocoded with OpenStreetMap/Nominatim and then refined for obvious mismatches. Markers for regions, rivers and broad areas are representative points, not outlines. In case of doubt, the official scanned page and original Greek wording remain authoritative.
+
+## Word-bank matching (drag & drop)
+
+These are the 18 official questions that ask you to choose words/phrases from a list to fill numbered gaps: **Geography 5, 9, 15–20, 27** and **Institutions 39, 40, 42–48**. They are recognised automatically when you open them in Theory practice. The original prompt is restructured into clean sentences with numbered gaps and a word bank; one question (Geography 15) has an extra unused word, and Geography 27 uses «την Τουρκία» twice — two copies are supplied.
+
+- **Desktop:** drag a word/phrase chip into a gap; you can drag a filled gap to another gap to move it.
+- **Phone/tablet:** tap a word chip to select it, then tap the gap. Tap a filled gap to send that word back to the bank.
+- Press **Check answers**. Each gap is marked green (correct) or red (wrong), you get a score like 4 / 4, and the official answer is shown. If all gaps are correct, the question counts as correct in your practice progress.
+- **Reset gaps** clears your placements before checking.
 
 ## Notes and limitations
 
