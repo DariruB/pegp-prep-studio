@@ -28,11 +28,11 @@ The repo includes a ready GitHub Actions workflow (`.github/workflows/deploy-pag
 
 | Section | Content |
 |---|---|
-| **Theory bank** | All 300 official questions: Geography 70, History 80, Culture 70, Institutions of the State 80. 144 multiple-choice, 47 true/false sets (auto-marked), 109 written/open formats (self-check). |
+| **Theory bank** | All 300 official questions: Geography 70, History 80, Culture 70, Institutions of the State 80. 152 multiple-choice (including 3 select-all-that-apply), 52 true/false sets (auto-marked), 96 open-format records — most presented as interactive matching/sorting or map worksheets, with free-recall items on self-check. |
 | **Practice** | Smart spaced repetition, subject practice, all-in-order practice, bookmarks, single-question drill, self-check for written formats. Answers are checked against the official answer key. |
-| **Word-bank matching (drag & drop)** | 18 official sentence-completion questions where you choose words/phrases from a word bank — including **Geography Θέμα 16**. Drag a word into a gap, or tap a word then tap its gap; answers are checked automatically per gap. |
-| **Two-column sorting (drag & drop)** | All 3 official Geography questions that ask you to classify eight names into two columns — **Geography Θέμα 44, 46, 47**. Drag/tap names into the correct column: Ποταμοί / Λίμνες or Ηπειρωτική / Νησιωτική Ελλάδα; checked automatically. |
-| **Στήλη Ι ↔ Στήλη ΙΙ matching (drag & drop)** | All 24 official pair-matching questions across the whole bank: Geography 45 · History 54–60 · Culture 3, 6, 19, 25, 40, 44, 54, 60, 62 · Institutions 5, 60–65. Drag/tap a lettered answer from Στήλη ΙΙ onto the matching row in Στήλη Ι; checked automatically per row. |
+| **Word-bank matching (drag & drop)** | 25 official sentence-completion questions where you choose words/phrases from a word bank — including **Geography Θέμα 16**. Drag a word into a gap, or tap a word then tap its gap; answers are checked automatically per gap. |
+| **Two-column sorting (drag & drop)** | All 4 official sorting questions: **Geography Θέμα 44, 46, 47** and **Culture Θέμα 69**. Drag/tap items into the correct column — e.g. Ποταμοί / Λίμνες, Ηπειρωτική / Νησιωτική Ελλάδα, or Πάσχα / Πρωτοχρονιά–Φώτα; checked automatically. |
+| **Στήλη Ι ↔ Στήλη ΙΙ matching (drag & drop)** | All 25 official pair-matching questions across the whole bank: Geography 45 · History 54–60 · Culture 3, 6, 19, 25, 33, 40, 44, 54, 60, 62 · Institutions 5, 60–65. Drag/tap a lettered answer from Στήλη ΙΙ onto the matching row in Στήλη Ι; checked automatically per row. |
 | **Geography Map Lab** | Interactive, offline map of Greece with two colour layers: **Regions of Greece (13)** and **Π.Ε. — Regional Units (74)**, both with names and unique colours. Also 73 labelled places from all 20 official Geography map tasks (Q51–Q70): cities, islands, rivers, lagoons, lakes, bridges, waterfalls, marble areas, spa towns, ports and regions. 14 place-layer toggles, jump-to-place search, English names, a map quiz and a **Map worksheet** where you place numbered dots, write names and get checked. |
 | **Mock exam** | 20 auto-marked official questions in the real distribution (4 Geography · 6 History · 4 Culture · 6 Institutions), 2 points each, 40 points total, pass ≥ 20/40. Timer optional. |
 | **Listening** | All 50 official recorded topics; audio is streamed directly from the official Ministry URL for each topic (internet needed). 5 multiple-choice + 5 true/false items each (15 points). Auto-marked. |
@@ -95,9 +95,9 @@ app/                 static front-end + data + page images (about 25 MB)
   data/greece-units.geojson  74 Greek regional-unit boundaries (open data, offline)
   data/regions.json  13 administrative regions: names, colours, labels, unit mapping
   data/units.json  74 Π.Ε.: Greek/English names, unique colours, label centres
-  data/matching.json  structured 18 word-bank matching questions
-  data/column-sort.json  Geography 44/46/47 two-column classification data
-  data/column-pairs.json  all 24 Στήλη Ι ↔ Στήλη ΙΙ pair-matching questions
+  data/matching.json  structured 25 word-bank matching questions
+  data/column-sort.json  four two-column classification/sorting questions
+  data/column-pairs.json  all 25 Στήλη Ι ↔ Στήλη ΙΙ pair-matching questions
   pages/             203 scanned official pages (theory + speaking)
   icons/             PWA icons
   sw.js              offline shell/data service worker
@@ -119,7 +119,7 @@ Open **Geography map** in the sidebar, the dashboard card, or **Theory → Geogr
 
 ## Word-bank matching (drag & drop)
 
-These are the 18 official questions that ask you to choose words/phrases from a list to fill numbered gaps: **Geography 5, 9, 15–20, 27** and **Institutions 39, 40, 42–48**. They are recognised automatically when you open them in Theory practice. The original prompt is restructured into clean sentences with numbered gaps and a word bank; one question (Geography 15) has an extra unused word, and Geography 27 uses «την Τουρκία» twice — two copies are supplied.
+These are the 25 official questions that ask you to choose words/phrases from a list to fill numbered gaps: **Geography 5, 9, 15–20, 27**, **History 62, 68**, **Culture 15, 17, 35, 56, 61** and **Institutions 39, 40, 42–48**. They are recognised automatically when you open them in Theory practice. The original prompt is restructured into clean sentences with numbered gaps and a word bank. Some questions have an extra unused option (Geography 15, Culture 61) or repeated options (Geography 27 uses «την Τουρκία» twice; Culture 15 has «Δελφών» twice).
 
 - **Desktop:** drag a word/phrase chip into a gap; you can drag a filled gap to another gap to move it.
 - **Phone/tablet:** tap a word chip to select it, then tap the gap. Tap a filled gap to send that word back to the bank.
@@ -128,21 +128,21 @@ These are the 18 official questions that ask you to choose words/phrases from a 
 
 ## Two-column sorting (drag & drop)
 
-This interactive format is used for the three Geography questions that ask you to place a list of names into two columns: **Geography 44** (Ποταμοί / Λίμνες), **Geography 46** and **Geography 47** (Ηπειρωτική Ελλάδα / Νησιωτική Ελλάδα).
+This interactive format is used for the four questions that ask you to place a list of items into two columns: **Geography 44** (Ποταμοί / Λίμνες), **Geography 46** and **Geography 47** (Ηπειρωτική Ελλάδα / Νησιωτική Ελλάδα), and **Culture 69** (Πάσχα / Πρωτοχρονιά–Φώτα).
 
-- Eight draggable names start in the **Names to sort** bank.
-- **Drag** a name into either column, or **tap** a name then tap a column; on desktop you can also drag a placed name to the other column.
-- Tap a placed name to send it back to the bank. **Check answers** requires all eight names to be placed.
-- Each name is marked green or red; you get a score like 8 / 8 and the official grouping. A fully correct question counts as correct in your practice progress.
-- **Reset** returns all names to the bank before checking.
+- The draggable items start in the **Items to sort** bank (eight for Geography, four for Culture 69).
+- **Drag** an item into either column, or **tap** an item then tap a column; on desktop you can also drag a placed item to the other column.
+- Tap a placed item to send it back to the bank. **Check answers** requires all items to be placed.
+- Each item is marked green or red; you get a score like 8 / 8 and the official grouping. A fully correct question counts as correct in your practice progress.
+- **Reset** returns all items to the bank before checking.
 
 ## Στήλη Ι ↔ Στήλη ΙΙ pair matching (drag & drop)
 
-**24 official pair-matching questions** across the 300-question bank are now interactive:
+**25 official pair-matching questions** across the 300-question bank are now interactive:
 
 - **Geography:** Θέμα 45
 - **History:** Θέματα 54–60 (including **Θέμα 56**)
-- **Culture:** Θέματα 3, 6, 19, 25, 40, 44, 54, 60, 62
+- **Culture:** Θέματα 3, 6, 19, 25, 33, 40, 44, 54, 60, 62
 - **Institutions:** Θέματα 5, 60–65
 
 How it works:
@@ -153,7 +153,7 @@ How it works:
 - A fully correct matching counts as correct in your practice progress; **Reset** clears the answers before checking.
 - The English translation toggle still works; the drag-and-drop interface itself uses the official Greek terms.
 
-Other open-format questions (free-recall or short-answer questions such as “name four mountains”, and a few parsing-fragmented items) stay on the reveal-and-self-check format because they cannot be matched to one fixed answer.
+After the full-bank audit, the only remaining non-interactive open items are **22 free-recall/short-answer prompts** (e.g. “name four mountains”), which stay on reveal-and-self-check because many answers can be correct, and the 20 Geography map tasks, which have the **Map worksheet**.
 
 ## Notes and limitations
 

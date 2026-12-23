@@ -133,7 +133,15 @@ function isAnsweredValue(v) {
   return false;
 }
 function gradeQuestion(q, user) {
-  if (q.type === 'mc') return user === q.answerLetter;
+  if (q.type === 'mc') {
+    if (q.multiple) {
+      if (!Array.isArray(user)) return false;
+      const need = q.answerLetters || [];
+      const picked = [...new Set(user)];
+      return picked.length === need.length && need.every(k => picked.includes(k));
+    }
+    return user === q.answerLetter;
+  }
   if (q.type === 'tf') {
     if (!user) return false;
     const keys = Object.keys(q.answerMap || {});
@@ -144,6 +152,13 @@ function gradeQuestion(q, user) {
 }
 function userAnswerText(q, user) {
   if (q.type === 'mc') {
+    if (q.multiple) {
+      if (!Array.isArray(user) || !user.length) return '—';
+      return user.map(k => {
+        const o = (q.options || []).find(x => x.key === k);
+        return o ? `${k}. ${o.text}` : k;
+      }).join(' · ');
+    }
     const o = (q.options || []).find(x => x.key === user);
     return o ? `${user}. ${o.text}` : (user || '—');
   }
@@ -155,6 +170,12 @@ function userAnswerText(q, user) {
 }
 function correctAnswerText(q) {
   if (q.type === 'mc') {
+    if (q.multiple) {
+      return (q.answerLetters || []).map(k => {
+        const o = (q.options || []).find(x => x.key === k);
+        return o ? `${k}. ${o.text}` : k;
+      }).join(' · ');
+    }
     const o = (q.options || []).find(x => x.key === q.answerLetter);
     return o ? `${q.answerLetter}. ${o.text}` : (q.answer || '—');
   }
@@ -200,7 +221,14 @@ function examPick(key) {
   if (!session || session.kind !== 'exam' || session.finished) return;
   const q = session.queue[session.index] ? THEORY_BY_ID[session.queue[session.index]] : null;
   if (!q) return;
-  session.answers[q.id] = key;
+  if (q.type === 'mc' && q.multiple) {
+    const cur = Array.isArray(session.answers[q.id]) ? session.answers[q.id].slice() : [];
+    const at = cur.indexOf(key);
+    if (at >= 0) cur.splice(at, 1); else cur.push(key);
+    session.answers[q.id] = cur;
+  } else {
+    session.answers[q.id] = key;
+  }
   saveSession();
   renderAll({ keepScroll: true });
 }
@@ -227,7 +255,15 @@ function examPrev() { if (session && session.kind === 'exam' && session.index > 
 /* ---------- practice interaction ---------- */
 function pickOption(key) {
   if (!session || session.kind !== 'practice' || session.result) return;
-  session.pick = key;
+  const q = THEORY_BY_ID[session.queue[session.index]];
+  if (q && q.type === 'mc' && q.multiple) {
+    const cur = Array.isArray(session.pick) ? session.pick.slice() : [];
+    const at = cur.indexOf(key);
+    if (at >= 0) cur.splice(at, 1); else cur.push(key);
+    session.pick = cur.length ? cur : null;
+  } else {
+    session.pick = key;
+  }
   renderAll({ keepScroll: true });
 }
 function tfPick(n, val) {
@@ -245,9 +281,15 @@ function checkPractice() {
   if (!session || session.kind !== 'practice' || session.result) return;
   const q = THEORY_BY_ID[session.queue[session.index]];
   if (q.type === 'mc') {
-    if (!session.pick) { toast('Choose an answer first.'); return; }
-    const correct = session.pick === q.answerLetter;
-    session.result = { correct, user: session.pick };
+    if (q.multiple) {
+      if (!Array.isArray(session.pick) || !session.pick.length) { toast('Select at least one answer first.'); return; }
+      const correct = gradeQuestion(q, session.pick);
+      session.result = { correct, user: session.pick.slice() };
+    } else {
+      if (!session.pick) { toast('Choose an answer first.'); return; }
+      const correct = session.pick === q.answerLetter;
+      session.result = { correct, user: session.pick };
+    }
   } else if (q.type === 'tf') {
     const keys = Object.keys(q.answerMap || {});
     if (!keys.every(k => session.picks && session.picks[k])) { toast('Answer every statement with Σ or Λ first.'); return; }
@@ -327,7 +369,7 @@ function questionMeta(q) {
   const starred = p && p.starred;
   return `<div class="q-meta">
     <span class="q-subject ${m.cls}">${m.icon} ${esc(m.el)}</span>
-    <span class="qid">Θέμα ${q.num} · ${q.type === 'mc' ? 'multiple choice' : q.type === 'tf' ? 'true / false' : 'written answer'}</span>
+    <span class="qid">Θέμα ${q.num} · ${q.type === 'mc' ? (q.multiple ? 'multiple answers' : 'multiple choice') : q.type === 'tf' ? 'true / false' : 'written answer'}</span>
     <span class="spacer"></span>
     ${session.kind === 'practice' ? `<button class="bookmark-btn${starred ? ' on' : ''}" data-action="toggle-bookmark" data-id="${esc(q.id)}" title="Bookmark this question" aria-label="Bookmark">${starred ? '★' : '☆'}</button>` : ''}
     <button class="en-toggle${translationOn() ? ' on' : ''}" data-action="toggle-translation" title="Show or hide the English translation" aria-pressed="${translationOn()}">${translationOn() ? 'EN on' : 'EN off'}</button>
@@ -356,18 +398,23 @@ function renderPracticePage() {
     body = renderMatchingPractice(q, matchData, tr);
   } else if (q.type === 'mc') {
     const sel = session.pick;
+    const isMulti = !!q.multiple;
+    const picked = isMulti ? (Array.isArray(sel) ? sel : []) : [];
+    const correctKeys = isMulti ? (q.answerLetters || []) : [q.answerLetter];
+    const isPicked = key => isMulti ? picked.includes(key) : sel === key;
+    const hasPick = isMulti ? picked.length > 0 : !!sel;
     const opts = (q.options || []).map((o, oi) => {
       let cls = 'option';
-      if (res) { if (o.key === q.answerLetter) cls += ' correct'; else if (o.key === sel) cls += ' wrong'; }
-      else if (o.key === sel) cls += ' selected';
+      if (res) { if (correctKeys.includes(o.key)) cls += ' correct'; else if (isPicked(o.key)) cls += ' wrong'; }
+      else if (isPicked(o.key)) cls += ' selected';
       const en = tr && tr.options ? tr.options[oi] : '';
       return `<button class="${cls}" data-action="pick" data-key="${esc(o.key)}" ${res ? 'disabled' : ''}><span class="opt-key">${esc(o.key)}</span><span class="opt-text"><span class="opt-el">${esc(o.text)}</span>${en ? `<span class="opt-en" lang="en">${esc(en)}</span>` : ''}</span></button>`;
     }).join('');
-    body = `<div class="q-instructions">Choose the correct answer, then check it.</div>
+    body = `<div class="q-instructions">${isMulti ? 'Select every correct answer, then check it.' : 'Choose the correct answer, then check it.'}</div>
       <div class="q-text">${esc(q.questionText || q.prompt)}</div>
       ${enBlock(tr && tr.text)}
       <div class="options">${opts}</div>
-      ${res ? feedbackHtml(q, res) : `<div class="q-actions"><span></span><button class="btn btn-primary btn-lg" data-action="check" ${sel ? '' : 'disabled'}>Check answer</button></div>`}
+      ${res ? feedbackHtml(q, res) : `<div class="q-actions"><span></span><button class="btn btn-primary btn-lg" data-action="check" ${hasPick ? '' : 'disabled'}>Check answer</button></div>`}
       ${res ? `<div class="q-actions"><span></span><button class="btn btn-primary btn-lg" data-action="next">${idx + 1 >= total ? 'Finish session →' : 'Next question →'}</button></div>` : ''}`;
   } else if (q.type === 'tf') {
     const selections = session.picks || {};
@@ -431,8 +478,10 @@ function renderExamPage() {
   const tr = (translationOn() && TRANSLATIONS.theory) ? (TRANSLATIONS.theory[q.id] || null) : null;
   let body = '';
   if (q.type === 'mc') {
+    const picked = q.multiple && Array.isArray(ans) ? ans : [];
     const opts = (q.options || []).map((o, oi) => {
-      const cls = 'option' + (ans === o.key ? ' selected' : '');
+      const chosen = q.multiple ? picked.includes(o.key) : ans === o.key;
+      const cls = 'option' + (chosen ? ' selected' : '');
       const en = tr && tr.options ? tr.options[oi] : '';
       return `<button class="${cls}" data-action="exam-pick" data-key="${esc(o.key)}"><span class="opt-key">${esc(o.key)}</span><span class="opt-text"><span class="opt-el">${esc(o.text)}</span>${en ? `<span class="opt-en" lang="en">${esc(en)}</span>` : ''}</span></button>`;
     }).join('');
