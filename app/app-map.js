@@ -248,6 +248,11 @@ const GEO_EXTRA_ALIASES = {
   santorini: ['Θήρα', 'Thira', 'Thera'],
   dodecanese: ['Δωδεκάνησα', 'Dodecanese']
 };
+// Map-task prompts often list only the specific part of a name: e.g. "Μεσολογγίου"
+// while the entity is stored as "Λιμνοθάλασσα Μεσολογγίου", or "Ευρίπου Χαλκίδας"
+// while the entity is "Γέφυρα Ευρίπου Χαλκίδας". Treat these leading kind words as
+// optional for name matching in both directions.
+const GEO_KIND_PREFIX = /^(?:λιμνοθαλασσα|λιμνη|ποταμος|ποταμοι|νησος|νησι|νησιδα|βουνο|ορος|γεφυρα|χερσονησος|κολπος|λιμανι|πολη|περιοχη|δημος|νομος|ακρωτηριο|χωριο|παραλια)\s+/;
 const GEO_REGION_ENTITY_PREFIX = {
   peloponnese: '10', ionia: '06', 'north-aegean': '11', 'west-macedonia': '03',
   epirus: '04', attica: '09', 'central-macedonia': '02', thessaly: '05', 'west-greece': '07'
@@ -266,6 +271,7 @@ function geoNormName(s) {
 function geoCleanInput(s) {
   let n = geoNormName(s);
   n = n.replace(/^(?:(?:η|ο|το|οι|τα|τους|τις)\s+)?(?:περιφερειακη ενοτητα|περιφερειακη ενοτητας|περιφερεια|regional unit|region|πε)\s+/, '');
+  n = n.replace(GEO_KIND_PREFIX, '');
   return n;
 }
 function geoAliases(ent) {
@@ -278,6 +284,8 @@ function geoAliases(ent) {
     for (const v of [s, ...String(s).split(/[()/,]+/)]) {
       const n = geoNormName(v);
       if (n && !arr.includes(n)) arr.push(n);
+      const clean = geoCleanInput(v);
+      if (clean && !arr.includes(clean)) arr.push(clean);
     }
   }
   geoAliasCache[ent.id] = arr;

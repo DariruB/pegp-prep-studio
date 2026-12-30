@@ -66,6 +66,7 @@ const ACTIONS = {
   'listen-pick': (el) => listenPick(el.dataset.key, el.dataset.val),
   'listen-check': (el) => listenCheck(parseInt(el.dataset.n, 10)),
   'listen-retry': () => { listenState = null; renderAll({ keepScroll: true }); },
+  'language-status': (el) => setLanguageStatus(el.dataset.kind, parseInt(el.dataset.n, 10), el.dataset.status),
   'writing-tab': (el) => setWritingTab(el.dataset.tab),
   'grade-essay': (el) => gradeEssay(parseInt(el.dataset.n, 10), el),
   'clear-essay': (el) => clearEssayDraft(parseInt(el.dataset.n, 10)),

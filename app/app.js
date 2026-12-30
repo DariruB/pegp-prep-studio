@@ -85,7 +85,8 @@ function defaultState() {
     settings: { apiKey: '', model: 'deepseek-chat', dailyGoal: 20, showTranslation: true },
     progress: {}, days: {}, exams: [], history: [],
     listening: {}, essays: {}, essayDrafts: {},
-    speaking: {}, speakingDrafts: {}, geoQuiz: {}
+    speaking: {}, speakingDrafts: {}, geoQuiz: {},
+    languageStatus: { listening: {}, writing: {} }
   };
 }
 function loadState() {
@@ -106,6 +107,8 @@ function loadState() {
     merged.speaking = parsed.speaking || {};
     merged.speakingDrafts = parsed.speakingDrafts || {};
     merged.geoQuiz = parsed.geoQuiz || {};
+    const ls = parsed.languageStatus || {};
+    merged.languageStatus = { listening: ls.listening || {}, writing: ls.writing || {} };
     return merged;
   } catch (e) {
     console.warn('Could not read saved state', e);

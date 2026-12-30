@@ -6,8 +6,52 @@
 /* ================= LISTENING ================= */
 let listenState = null;
 
+/* ---------- Manual study status for Listening and Writing topics ---------- */
+function languageStatusMap(kind) {
+  if (!state.languageStatus || typeof state.languageStatus !== 'object') state.languageStatus = {};
+  if (!state.languageStatus[kind] || typeof state.languageStatus[kind] !== 'object') state.languageStatus[kind] = {};
+  return state.languageStatus[kind];
+}
+function languageStatusFor(kind, n) {
+  const v = languageStatusMap(kind)[n];
+  return v === 'done' || v === 'review' ? v : null;
+}
+function languageStatusLabel(kind, status) {
+  if (status === 'done') return kind === 'listening' ? '✓ Listened' : '✓ Done';
+  if (status === 'review') return '⚑ Needs review';
+  return '';
+}
+function languageStatusCounts(kind, list) {
+  const map = languageStatusMap(kind), out = { done: 0, review: 0 };
+  for (const t of list) { if (map[t.n] === 'done') out.done++; else if (map[t.n] === 'review') out.review++; }
+  return out;
+}
+function setLanguageStatus(kind, n, status) {
+  if ((kind !== 'listening' && kind !== 'writing') || (status !== 'done' && status !== 'review')) return;
+  const map = languageStatusMap(kind);
+  const was = map[n];
+  if (was === status) delete map[n]; else map[n] = status;
+  saveState();
+  renderAll({ keepScroll: true });
+  if (was === status) toast('Study status cleared.');
+  else toast(status === 'done' ? (kind === 'listening' ? 'Marked as listened ✓' : 'Marked as done ✓') : 'Marked as needs review');
+}
+function languageStatusBar(kind, n) {
+  const cur = languageStatusFor(kind, n);
+  return `<div class="study-status-bar" data-study-status="${kind}-${n}">
+    <span class="study-status-label">Study status</span>
+    <button class="study-status-btn done${cur === 'done' ? ' active' : ''}" data-action="language-status" data-kind="${kind}" data-n="${n}" data-status="done" aria-pressed="${cur === 'done'}">${kind === 'listening' ? '✓ Listened' : '✓ Done'}</button>
+    <button class="study-status-btn review${cur === 'review' ? ' active' : ''}" data-action="language-status" data-kind="${kind}" data-n="${n}" data-status="review" aria-pressed="${cur === 'review'}">⚑ Needs review</button>
+    <span class="small muted">${cur ? 'Click the active button again to clear.' : 'Green: done · Yellow: needs more attention.'}</span>
+  </div>`;
+}
+function languageStatusLegend(kind) {
+  return `<div class="status-legend"><span><i class="status-dot done"></i>${kind === 'listening' ? 'Listened' : 'Done / passed'}</span><span><i class="status-dot review"></i>Needs review</span><span><i class="status-dot"></i>Unmarked</span><span class="small muted">Mark a topic from its page; click the active button again to clear.</span></div>`;
+}
+
 function renderListeningHome() {
   const attempted = LISTENING.filter(t => state.listening[t.n]);
+  const marks = languageStatusCounts('listening', LISTENING);
   view.innerHTML = `
     <div class="page">
       <div class="page-head"><div><div class="eyebrow">Κατανόηση Προφορικού Λόγου</div><h1>Listening</h1><p class="lead">50 official recorded topics · 15 points in the exam. Each topic has two parts: 5 multiple-choice questions and 5 true/false statements.</p></div><a class="btn btn-outline" href="#/language">← Language lab</a></div>
@@ -15,12 +59,15 @@ function renderListeningHome() {
         <div class="row wrap" style="gap:22px">
           <div><div class="small muted">Topics</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${LISTENING.length}</div></div>
           <div><div class="small muted">Attempted</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${attempted.length}</div></div>
+          <div><div class="small muted">✓ Listened</div><div style="font-family:var(--serif);font-size:23px;font-weight:700;color:var(--success)">${marks.done}</div></div>
+          <div><div class="small muted">⚑ Needs review</div><div style="font-family:var(--serif);font-size:23px;font-weight:700;color:#9a7528">${marks.review}</div></div>
           <div><div class="small muted">Best scores so far</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${attempted.filter(t => (state.listening[t.n].best || 0) >= 10).length} <span style="font-size:12px;font-weight:400;color:var(--muted)">passing 10/15</span></div></div>
         </div>
         <p class="hint" style="margin-top:9px">Each topic gives 10 items × 1.5 points = 15 points. The audio for each topic is the official Ministry recording.</p>
+        ${languageStatusLegend('listening')}
       </div>
       <div class="topic-grid">
-        ${LISTENING.map(t => { const st = state.listening[t.n]; return `<a class="topic-tile${st ? ' done' : ''}" href="#/listening/${t.n}"><div class="tn">Topic ${t.n}</div><div class="ts">${t.partA.length} multiple choice · ${t.partB.length} true / false</div><div class="tb">${st ? `best ${st.best} / 15` : 'start →'}</div></a>`; }).join('')}
+        ${LISTENING.map(t => { const st = state.listening[t.n]; const mark = languageStatusFor('listening', t.n); const tb = mark ? `${languageStatusLabel('listening', mark)}${st ? ` · best ${st.best} / 15` : ''}` : (st ? `best ${st.best} / 15` : 'start →'); return `<a class="topic-tile${mark ? ' ' + mark : ''}" href="#/listening/${t.n}"><div class="tn">Topic ${t.n}</div><div class="ts">${t.partA.length} multiple choice · ${t.partB.length} true / false</div><div class="tb">${tb}</div></a>`; }).join('')}
       </div>
     </div>`;
 }
@@ -63,6 +110,7 @@ function renderListeningTopic(n) {
     <div class="page">
       <div class="session-head"><a class="back" href="#/listening">← All listening topics</a><span class="pill pill-blue">Σελίδα · Topic ${n} / 50</span></div>
       <div class="page-head"><div><div class="eyebrow">Κατανόηση Προφορικού Λόγου</div><h1>Listening · Topic ${n}</h1><p class="lead">Listen to the recording as many times as you like in practice. Then answer all 10 items.</p></div></div>
+      ${languageStatusBar('listening', n)}
       <div class="card audio-card">
         <audio controls preload="metadata" src="${esc(audioSrc)}"></audio>
         <div class="audio-note">Official Ministry audio · streamed directly from <a href="${esc(audioSrc)}" target="_blank" rel="noopener">exetaseis-ithageneia.ypes.gr ↗</a></div>
@@ -123,15 +171,17 @@ function writingWordClass(wc) { return wc >= 80 && wc <= 100 ? 'ok' : 'low'; }
 
 function renderWritingHome() {
   const graded = Object.keys(state.essays).length;
+  const marks = languageStatusCounts('writing', WRITTEN);
   view.innerHTML = `
     <div class="page">
       <div class="page-head"><div><div class="eyebrow">Κατανόηση και Παραγωγή Γραπτού Λόγου</div><h1>Writing</h1><p class="lead">100 official reading-and-writing topics. Each gives you a text, a set of language tasks, and an 80–100 word writing prompt.</p></div><a class="btn btn-outline" href="#/language">← Language lab</a></div>
       <div class="card card-pad" style="margin-bottom:17px">
-        <div class="row wrap" style="gap:22px"><div><div class="small muted">Topics</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${WRITTEN.length}</div></div><div><div class="small muted">AI-graded essays</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${graded}</div></div><div><div class="small muted">Exam weight</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">12 <span style="font-size:12px;font-weight:400;color:var(--muted)">/ 60 language</span></div></div></div>
+        <div class="row wrap" style="gap:22px"><div><div class="small muted">Topics</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${WRITTEN.length}</div></div><div><div class="small muted">AI-graded essays</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">${graded}</div></div><div><div class="small muted">✓ Done</div><div style="font-family:var(--serif);font-size:23px;font-weight:700;color:var(--success)">${marks.done}</div></div><div><div class="small muted">⚑ Needs review</div><div style="font-family:var(--serif);font-size:23px;font-weight:700;color:#9a7528">${marks.review}</div></div><div><div class="small muted">Exam weight</div><div style="font-family:var(--serif);font-size:23px;font-weight:700">12 <span style="font-size:12px;font-weight:400;color:var(--muted)">/ 60 language</span></div></div></div>
         <div class="row wrap" style="margin-top:13px;gap:8px"><input id="writingSearch" placeholder="Search by topic number or title…" style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:#fffefb;font-size:13px" /></div>
+        ${languageStatusLegend('writing')}
       </div>
       <div class="topic-grid" id="writingGrid">
-        ${WRITTEN.map(w => { const rec = state.essays[w.n]; const last = rec && rec.last; return `<a class="topic-tile${last ? ' done' : ''}" data-search="${esc((w.n + ' ' + w.title).toLowerCase())}" href="#/writing/${w.n}"><div class="tn">Θέμα ${w.n}</div><div class="ts">${esc((w.title || '').slice(0, 52))}${(w.title || '').length > 52 ? '…' : ''}</div><div class="tb">${last ? `AI ${last.result.score} / 12` : 'open →'}</div></a>`; }).join('')}
+        ${WRITTEN.map(w => { const rec = state.essays[w.n]; const last = rec && rec.last; const mark = languageStatusFor('writing', w.n); const tb = mark ? `${languageStatusLabel('writing', mark)}${last ? ` · AI ${last.result.score} / 12` : ''}` : (last ? `AI ${last.result.score} / 12` : 'open →'); return `<a class="topic-tile${mark ? ' ' + mark : ''}" data-search="${esc((w.n + ' ' + w.title).toLowerCase())}" href="#/writing/${w.n}"><div class="tn">Θέμα ${w.n}</div><div class="ts">${esc((w.title || '').slice(0, 52))}${(w.title || '').length > 52 ? '…' : ''}</div><div class="tb">${tb}</div></a>`; }).join('')}
       </div>
     </div>`;
   const search = document.getElementById('writingSearch');
@@ -172,6 +222,7 @@ function renderWritingTopic(n) {
     <div class="page">
       <div class="session-head"><a class="back" href="#/writing">← All writing topics</a><span class="pill pill-blue">Θέμα ${n} / 100</span></div>
       <div class="page-head"><div><div class="eyebrow">Writing · ${esc(w.title || 'Θέμα ' + n)}</div><h1 style="font-size:clamp(25px,3vw,36px)">Θέμα ${n}</h1></div><div class="btn-row">${n > 1 ? `<a class="btn btn-outline btn-sm" href="#/writing/${n - 1}">← ${n - 1}</a>` : ''}${n < 100 ? `<a class="btn btn-outline btn-sm" href="#/writing/${n + 1}">${n + 1} →</a>` : ''}</div></div>
+      ${languageStatusBar('writing', n)}
       <div class="tabs" role="tablist">
         <button class="tab${tab === 'prompt' ? ' active' : ''}" data-action="writing-tab" data-tab="prompt">Writing task</button>
         <button class="tab${tab === 'reading' ? ' active' : ''}" data-action="writing-tab" data-tab="reading">Reading text</button>
@@ -639,6 +690,8 @@ function importDataFromFile(file) {
       const key = state.settings.apiKey;
       const merged = { ...defaultState(), ...parsed };
       merged.settings = { ...defaultState().settings, ...(parsed.settings || {}), apiKey: key };
+      const ls = merged.languageStatus || {};
+      merged.languageStatus = { listening: ls.listening || {}, writing: ls.writing || {} };
       state = merged;
       saveState();
       toast('Progress imported.');
